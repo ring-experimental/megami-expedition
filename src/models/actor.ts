@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, ease, lerp } from '../gfx/util';
 import { inkMat, type InkMat, type InkOpts } from '../gfx/ink';
+import type { Detail } from '../gfx/heroes';
 
 /** 표정. blink는 눈을 깜빡이는 순간 */
 export type Expr = 'normal' | 'blink' | 'fight' | 'happy' | 'hurt' | 'sad' | 'closed' | 'open' | 'wide';
@@ -28,6 +29,7 @@ export abstract class Actor {
   /** 쏘는 것이 떠나는 자리. 없으면 몸 한가운데 */
   muzzle?: THREE.Object3D;
   protected flashK = 0;
+  protected detail?: Detail;
   /** 이제 쓸 기술을 미리 듣고 몸짓을 고른다 (모양만 달라지고 때리는 순간은 같다) */
   aim?(m: { id: string; kind: string; hits: number[]; allTargets?: boolean }): void;
 
@@ -69,6 +71,11 @@ export abstract class Actor {
     this.t += dt;
     this.st += dt;
     this.animate(dt);
+    this.mark();
+  }
+  /** 다음에 그릴 때 카메라에 맞춰 면을 고르게 한다. 움직이지 않는 석상은 이것만 부른다 */
+  mark() {
+    this.detail?.mark();
   }
   protected abstract animate(dt: number): void;
 }

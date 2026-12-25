@@ -23,7 +23,7 @@ export class Tortoise extends Creature {
   /** 목이 처진 정도 */
   private hang = 0;
   private glow = 0.24;
-  private detail = new Detail(this.root, 2.19);
+  protected detail = new Detail(this.root, 2.19);
   constructor() {
     super();
     this.height = 2.0;
@@ -91,6 +91,5 @@ export class Tortoise extends Creature {
     const u = this.ink.body.uniforms;
     u.uGlow.value = this.glow;
     u.uOut.value = 1 - clamp(this.glow / 0.14);
-    this.detail.mark();
   }
 }

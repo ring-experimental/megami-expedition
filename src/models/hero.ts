@@ -253,7 +253,6 @@ export class Hero extends Biped {
   }
   protected animate(dt: number) {
     super.animate(dt);
-    this.detail.mark();
     this.helpers();
     this.wrist(dt);
     this.hands(dt);

@@ -69,6 +69,7 @@ export class FieldMode {
   /** Lamps carried by creatures (models/actor.ts `light`): wisps, the grand carillon. */
   private carried: { a: Actor; l: FakeLight; on: () => boolean }[] = [];
   private steamVents: THREE.Vector3[] = [];
+  private statues: Actor[] = [];
   /** Buildings the lens can back into; `shut` is the one left out of the picture, `shutK` (0..1) how far. */
   private buildings: Building[] = [];
   private shut: Building | null = null;
@@ -136,7 +137,7 @@ export class FieldMode {
       m.scale.multiplyScalar(t.scale ?? 1);
       // hushed: eyes and glows go dark, caught in the middle of a breath
       const a = m.userData.actor as (Actor & { hushed?: boolean }) | undefined;
-      if (a) { a.hushed = true; for (let i = 0; i < 40; i++) a.update(1 / 30); }
+      if (a) { a.hushed = true; for (let i = 0; i < 40; i++) a.update(1 / 30); this.statues.push(a); }
       add(m);
       this.colliders.push({ x: t.x, z: t.z, r: 0.7 });
     }
@@ -216,6 +217,7 @@ export class FieldMode {
     for (const c of this.carried) this.fx.lights.remove(c.l);
     this.carried = [];
     this.steamVents = [];
+    this.statues = [];
     this.buildings = [];
     this.shut = null;
     this.colliders = [];
@@ -730,6 +732,7 @@ export class FieldMode {
     const p = this.focus;
     this.ground?.update(p);
     this.sky.focus(p);
+    for (const a of this.statues) a.mark();
     G.uHero.value.copy(this.player.pos);
     G.uSee.value.set(p.x, p.y + 1.1, p.z, this.game.mode === 'title' || this.cine ? 0 : 1);
     const b = this.game.mode === 'title' ? null : this.shut;

@@ -36,7 +36,7 @@ export class Toad extends Creature {
   private sink = 0;
   private blink = 2;
   private glow = 0.2;
-  private detail = new Detail(this.root, 0.98);
+  protected detail = new Detail(this.root, 0.98);
   vent = new THREE.Object3D();
   muzzle = new THREE.Object3D();
   constructor() {
@@ -154,6 +154,5 @@ export class Toad extends Creature {
     const u = this.ink.body.uniforms;
     u.uGlow.value = this.glow;
     u.uOut.value = 1 - clamp(this.glow / 0.12);
-    this.detail.mark();
   }
 }

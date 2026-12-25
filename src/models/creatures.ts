@@ -159,7 +159,7 @@ export class CogRat extends Creature {
   /** 티크의 표식: 카이가 묶어 준 빨간 목도리 */
   scarf = new THREE.Group();
   private ink: InkMat;
-  private detail = new Detail(this.root, 0.92);
+  protected detail = new Detail(this.root, 0.92);
   private b: Record<string, THREE.Object3D>;
   private springs: SpringChain[];
   private legs: RatLeg[];
@@ -269,7 +269,6 @@ export class CogRat extends Creature {
     const at = hip.setFromMatrixPosition(this.root.matrixWorld), floor = at.y;
     if (at.distanceToSquared(this.was) > 1.2) for (const s of this.springs) s.reset();
     this.was.copy(at);
-    this.detail.mark();
     for (const s of this.springs) {
       s.floor = floor;
       s.update(dt, t, lerp(0.5, 1.4, clamp(this.speed / 6)));
@@ -279,7 +278,7 @@ export class CogRat extends Creature {
 
 // ───────────────────────── 보일러 젤리 ─────────────────────────
 export class Jelly extends Creature {
-  private detail = new Detail(this.root, 1.17);
+  protected detail = new Detail(this.root, 1.17);
   private jelly: JellyUniforms;
   private n: Record<string, THREE.Group>;
   /** 조각의 쉬는 자리와 방향 */
@@ -430,7 +429,6 @@ export class Jelly extends Creature {
       this.needles[i] = S === 'stun' ? this.needles[i] + dt * 11 : damp(this.needles[i] - Math.round((this.needles[i] - to) / 6.2832) * 6.2832, to, 9, dt);
       this.ride('needle' + c).rotateZ(-s * this.needles[i]);
     });
-    this.detail.mark();
   }
   private turn = 0;
 }
@@ -443,7 +441,7 @@ export class Wisp extends Creature {
   private fire = flameMat();
   private glass: THREE.ShaderMaterial[] = [];
   private brass: InkMat;
-  private detail = new Detail(this.root, 1.15);
+  protected detail = new Detail(this.root, 1.15);
   light = { c: '#ff9a3a', r: 5, k: 0.9, p: new THREE.Vector3(0, -99, 0) };
   constructor() {
     super();
@@ -506,7 +504,6 @@ export class Wisp extends Creature {
     this.light.k = 0.9 * s * (1 + Math.sin(t * 17) * 0.08 + Math.sin(t * 7.3) * 0.06);
     // 등롱 안쪽이 불꽃을 따라 밝아진다
     this.brass.body.uniforms.uGlow.value = this.glass[0].uniforms.uLit.value = this.light.k * 1.1;
-    this.detail.mark();
   }
 }
 
@@ -517,7 +514,7 @@ export class Beetle extends Creature {
   private legs: { g: THREE.Group; s: number; i: number; hip: THREE.Vector3 }[] = [];
   private open = 0;
   private flat = 0;
-  private detail = new Detail(this.root, 1.92);
+  protected detail = new Detail(this.root, 1.92);
   constructor() {
     super();
     this.height = 1.3;
@@ -565,7 +562,6 @@ export class Beetle extends Creature {
     const k = this.eye!.uniforms.uK.value as number, u = this.ink.body.uniforms;
     u.uGlow.value = k * 0.28;
     u.uOut.value = 1 - clamp((k - 0.06) / 0.4);
-    this.detail.mark();
   }
 }
 
@@ -586,7 +582,7 @@ export class Moth extends Creature {
   private wings: THREE.Group[] = [];
   private wm = wingMat();
   private sunk = 0;
-  private detail = new Detail(this.root, 1.3);
+  protected detail = new Detail(this.root, 1.3);
   constructor() {
     super();
     this.height = 1.0;
@@ -661,7 +657,6 @@ export class Moth extends Creature {
     const u = this.ink.body.uniforms;
     u.uGlow.value = to(u.uGlow.value, this.hushed || S === 'down' || S === 'asleep' ? 0 : mad ? 1.1 : S === 'stun' ? 0.2 : 0.5 + Math.sin(t * 2.6) * 0.1, 8);
     u.uOut.value = 1 - clamp(u.uGlow.value / 0.2);
-    this.detail.mark();
   }
 }
 
@@ -760,7 +755,7 @@ export class Carillon extends Creature {
   private roll = 0;
   private sunk = 0;
   private pin: THREE.Vector3;
-  private detail = new Detail(this.root, 4.5);
+  protected detail = new Detail(this.root, 4.5);
   /** 어느 팔로 치는가 */
   side = 1;
   mode: 'one' | 'both' | 'sweep' | 'wave' | 'rewind' = 'one';
@@ -881,7 +876,6 @@ export class Carillon extends Creature {
     this.light.c = this.hot > 0.5 ? '#ff6a48' : '#ffd98a';
     N.minhand.localToWorld(this.light.p.set(0, 0, 0.8));
     this.light.k = 0.25 + u.uGlow.value * 2.4;
-    this.detail.mark();
   }
   faceMode(k: number) {
     this.freed = k;
