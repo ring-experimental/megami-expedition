@@ -65,4 +65,6 @@ body.navfocus .title-screen .pad-focus { outline: none; box-shadow: none; }
 .ts-help::-webkit-scrollbar { display: none; }
 .ts-help { background: rgba(11, 9, 7, 0.92); clip-path: polygon(2% 0, 100% 0, 98% 100%, 0 100%); }
 
-.ts-foot { left: 64px; bottom: 22px; font: 400 12px var(--f-body); color: var(--bone-dim); text-shadow: 0 1px 3px #000; }
+.ts-foot { left: 64px; bottom: 22px; font: 400 12px var(--f-body); color: var(--bone); text-shadow: 0 0 5px #000, 0 1px 3px #000; transition: opacity 0.3s; }
+/* the graphics notice opens in the same corner */
+#ui:has(.toast:not(.out)) .ts-foot { opacity: 0; }
