@@ -36,7 +36,7 @@ export const STATION: ZoneDef = {
     { name: 'prop_nail_board', x: -13, z: -16, rot: 0.3, colliders: [{ x: -0.75, z: 0, r: 0.55 }, { x: 0, z: 0, r: 0.55 }, { x: 0.75, z: 0, r: 0.55 }] },
     { name: 'prop_house', x: 20, z: -20, rot: -0.3, colliders: HOUSE },  // 상점 「톱니와 저울」
     { name: 'prop_house', x: -24, z: 10, rot: 1.2, colliders: HOUSE },   // 공방 「오르간 둥지」
-    { name: 'prop_organ', x: -17, z: 12, rot: 1.2, colliders: [{ x: -0.45, z: 0, r: 0.75 }, { x: 0.45, z: 0, r: 0.75 }] },
+    { name: 'prop_organ', x: -17, z: 12, rot: 1.2, colliders: [{ x: -0.3, z: 0, r: 0.65 }, { x: 0.3, z: 0, r: 0.65 }] },
     { name: 'prop_house', x: 22, z: 12, rot: -1.2, colliders: HOUSE },   // 여관 「김 서린 주전자」
     { name: 'prop_house', x: 0, z: -30, rot: 0, colliders: HOUSE },      // 역사 (잠김)
     { name: 'prop_house', x: -12, z: 30, rot: 2.6, colliders: HOUSE },   // 포피네 집

@@ -8,6 +8,7 @@ import { FakeLight } from '../fx/fakeLights';
 import { G, glowMat } from '../gfx/ink';
 import { Sky } from '../gfx/sky';
 import type { Actor } from '../models/actor';
+import type { Pippe } from '../models/pippe';
 import { ownGlow, propKinds, type ClockTower } from '../models/props';
 import { ZONES, type ChestDef, type Circle, type GateDef, type NpcDef, type SpawnDef, type SpotDef, type ZoneDef } from '../data/zones';
 import { PARTS, CRYSTAL_NAME as CRYSTAL } from '../data/parts';
@@ -48,6 +49,8 @@ export class FieldMode {
   private ground: Ground | null = null;
   /** the clock tower, while its zone is loaded */
   private tower: ClockTower | null = null;
+  /** the talking organ, while its zone is loaded */
+  private pippe: Pippe | null = null;
   private projectiles: Projectile[] = [];
   private chests: Chest[] = [];
   /** rest points (점등 표지) placed in this zone; their lanterns sway */
@@ -216,6 +219,7 @@ export class FieldMode {
     this.rests = [];
     this.airship = this.propeller = null;
     this.tower = null;
+    this.pippe = null;
     this.fx.clear();
   }
 
@@ -279,8 +283,10 @@ export class FieldMode {
       const glass = p.lightFlag ? ownGlow(o) : null;
       const tower = (o.userData.tower as ClockTower | undefined) ?? null;
       if (tower) { this.tower = tower; tower.setOpen(!!State.current.flag('ch1_tower_open')); }
+      const pippe = (o.userData.pippe as Pippe | undefined) ?? null;
+      if (pippe) this.pippe = pippe;
       if (p.spin) { const r = o.getObjectByName(p.spin); if (r) this.spinners.push(r); }
-      if (p.name === 'prop_rest' || glass || p.spin || tower) { s.add(o); this.zoneObjs.push(o); }
+      if (p.name === 'prop_rest' || glass || p.spin || tower || pippe) { s.add(o); this.zoneObjs.push(o); }
       else scenery.add(o);
       const cos = Math.cos(p.rot ?? 0), sin = Math.sin(p.rot ?? 0), k = p.scale ?? 1;
       for (const c of p.colliders ?? []) {
@@ -770,6 +776,7 @@ export class FieldMode {
     }
     for (const c of this.carried) c.l.follow(c.a.light!, c.on());
     this.tower?.update(dt);
+    this.pippe?.update(dt, this.game.story.dlg.speaking === 'pippe', this.player.pos);
     for (const r of this.rests) if (r.lantern) r.lantern.rotation.z = Math.sin(t * 1.3 + r.x) * 0.07;
     // vents
     this.ventT -= dt;

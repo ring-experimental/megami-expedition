@@ -8,6 +8,7 @@ import { G, glowMat, inkMat, type InkMat } from '../gfx/ink';
 import { metalTex, model, part, partNames } from '../gfx/models';
 import { artTex } from '../gfx/sky';
 import { TAU, clamp } from '../gfx/util';
+import { Pippe } from './pippe';
 
 /** 게임에서 만드는 소품의 공용 재질(한 번만 만든다) */
 let _pm: InkMat | undefined;
@@ -167,6 +168,7 @@ const KINDS: Record<string, (() => THREE.Object3D)[]> = {
   prop_tree_b: [() => tree('tree_c'), () => tree('tree_b')],
   prop_bush: [() => bush('tree_a', 0.72, 0.8), () => bush('tree_c', 0.6, 0.62, 2)],
   prop_clocktower: [() => new ClockTower().root],
+  prop_organ: [() => new Pippe().root],
 };
 export const PROP_NAMES = Object.keys(KINDS);
 export const hasProp = (name: string) => name in KINDS;

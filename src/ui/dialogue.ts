@@ -30,6 +30,9 @@ export class Dialogue {
 
   get open() { return !!this.root; }
 
+  /** Portrait id of whoever is talking, while the line is being typed. */
+  speaking = '';
+
   private black = false;
   /** Narration over a black screen (the band sits on solid ink). */
   setBlack(v: boolean) {
@@ -74,6 +77,7 @@ export class Dialogue {
     this.root = null;
     this.advance = null;
     this.pick = null;
+    this.speaking = '';
   }
 
   /** Crossfade the picture behind the band; a line without one clears it. */
@@ -130,8 +134,10 @@ export class Dialogue {
       let i = 0;
       let timer = 0;
       r.classList.remove('done');
+      this.speaking = line.pid ?? '';
       const finish = () => {
         clearInterval(timer);
+        this.speaking = '';
         i = line.text.length;
         tEl.innerHTML = esc(line.text);
         r.classList.add('done');

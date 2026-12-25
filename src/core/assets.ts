@@ -62,8 +62,6 @@ export async function loadModels(renderer: THREE.WebGLRenderer, onProgress: (don
   ]);
   const props = keptMat({ see: true, tiles: tileTex() });
   for (const f of ['props', 'props2']) dress(kept.get(f)!, props);
-  // Pippe is somebody to talk to, not scenery: no holes in the organ
-  dress(kept.get('props2')!.getObjectByName('prop_organ')!, keptMat({ tiles: tileTex() }));
 }
 
 /**
