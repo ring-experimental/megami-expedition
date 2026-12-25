@@ -15,7 +15,7 @@ const lib = new Map<string, Map<string, Part>>();
 /** GLB 재질의 extras. 없는 값은 기본값을 쓴다 */
 type Extra = { dens?: number; line?: number; sway?: number; cut?: boolean; metal?: number; glow?: number; hatch?: number; side?: 2 };
 /** 키가 커서 주인공을 가릴 수 있는 것들 */
-const TALL = /^(tree|rocks|watch|pipes)/;
+const TALL = /^(tree|rocks|watch|pipes|tower)/;
 
 /** 압축된 속성을 실수로 풀고 노드의 변환을 적용한다. 같은 자리의 법선을 모아 외곽선용 법선(aON)도 만든다 */
 function bake(src: THREE.BufferGeometry, M: THREE.Matrix4, line: boolean) {

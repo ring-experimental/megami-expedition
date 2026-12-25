@@ -175,6 +175,16 @@ export const hasProp = (name: string) => name in KINDS;
 export const propKinds = (name: string) => KINDS[name]?.length ?? 0;
 export const makeProp = (name: string, kind = 0) => KINDS[name][kind % KINDS[name].length]();
 
+/** wall: 벽의 반너비·반깊이·높이. all: 처마와 간판까지 덮는 상자의 가운데 z, 반너비, 반깊이 (m) */
+export interface Hollow { wall: [number, number, number]; all: [number, number, number] }
+/** 뒤로 물러난 렌즈가 속으로 들어갈 수 있는 큰 소품. 필드가 그동안 걷어 내서 벽이 시야를 막지 않게 한다 */
+export const HOLLOW: Record<string, Hollow | undefined> = {
+  prop_clocktower: { wall: [6.8, 6.8, 40], all: [0, 7.2, 7.2] },
+  prop_house: { wall: [3.4, 2.65, 6.5], all: [0.5, 3.7, 3.45] },
+  prop_locomotive: { wall: [7, 1.45, 4.6], all: [0, 7.4, 1.7] },
+  prop_chimney: { wall: [1.6, 1.6, 18], all: [0, 2.2, 2.2] },
+};
+
 // ───────── 시계탑 ─────────
 /** 문자판 그림. 가까운 탑과 전투 무대의 먼 탑이 함께 쓴다 */
 let _fm: THREE.ShaderMaterial | undefined;
@@ -292,6 +302,10 @@ export class ClockTower {
     const d = clamp((k - 0.4) / 0.6), e = d * d * (3 - 2 * d);
     this.doorL.rotation.y = -1.5 * e;
     this.doorR.rotation.y = 1.5 * e;
+  }
+  /** 봉인 문양의 진하기. 탑을 걷어 낼 때 함께 옅어진다 */
+  veil(k: number) {
+    this.sealMat.uniforms.uK.value = k;
   }
   /** 봉인의 빛 0..1 */
   get sealLight() {

@@ -149,7 +149,7 @@ export class BattleMode {
   /** Right before rendering (Game.draw). */
   prepare() {
     this.sky.focus(ORIGIN);
-    G.uSee.value.w = 0;
+    G.uSee.value.w = G.uInR.value.z = 0;
   }
 
   // =====================================================================

@@ -9,7 +9,7 @@ import { G, glowMat } from '../gfx/ink';
 import { Sky } from '../gfx/sky';
 import type { Actor } from '../models/actor';
 import type { Pippe } from '../models/pippe';
-import { ownGlow, propKinds, type ClockTower } from '../models/props';
+import { HOLLOW, ownGlow, propKinds, type ClockTower, type Hollow } from '../models/props';
 import { ZONES, type ChestDef, type Circle, type GateDef, type NpcDef, type SpawnDef, type SpotDef, type ZoneDef } from '../data/zones';
 import { PARTS, CRYSTAL_NAME as CRYSTAL } from '../data/parts';
 import type { Element } from '../data/types';
@@ -69,6 +69,10 @@ export class FieldMode {
   /** Lamps carried by creatures (models/actor.ts `light`): wisps, the grand carillon. */
   private carried: { a: Actor; l: FakeLight; on: () => boolean }[] = [];
   private steamVents: THREE.Vector3[] = [];
+  /** Buildings the lens can back into; `shut` is the one left out of the picture, `shutK` (0..1) how far. */
+  private buildings: Building[] = [];
+  private shut: Building | null = null;
+  private shutK = 0;
   private moteT = 0;
   private camYaw = Math.PI;
   private camPitch = 0.32;
@@ -212,6 +216,8 @@ export class FieldMode {
     for (const c of this.carried) this.fx.lights.remove(c.l);
     this.carried = [];
     this.steamVents = [];
+    this.buildings = [];
+    this.shut = null;
     this.colliders = [];
     this.gateFx = [];
     this.flagLights = [];
@@ -288,6 +294,8 @@ export class FieldMode {
       if (p.name === 'prop_rest' || glass || p.spin || tower || pippe) { s.add(o); this.zoneObjs.push(o); }
       else scenery.add(o);
       const cos = Math.cos(p.rot ?? 0), sin = Math.sin(p.rot ?? 0), k = p.scale ?? 1;
+      const h = HOLLOW[p.name];
+      if (h) this.buildings.push({ x: p.x, z: p.z, cos, sin, k, h });
       for (const c of p.colliders ?? []) {
         // rotate local collider offset by the prop's yaw (three.js: x' = x cos + z sin, z' = -x sin + z cos)
         this.colliders.push({ x: p.x + (c.x * cos + c.z * sin) * k, z: p.z + (-c.x * sin + c.z * cos) * k, r: c.r * k });
@@ -724,6 +732,35 @@ export class FieldMode {
     this.sky.focus(p);
     G.uHero.value.copy(this.player.pos);
     G.uSee.value.set(p.x, p.y + 1.1, p.z, this.game.mode === 'title' || this.cine ? 0 : 1);
+    const b = this.game.mode === 'title' ? null : this.shut;
+    if (b) {
+      const { x, z, cos, sin, k, h: { all: [oz, ax, az] } } = b;
+      G.uIn.value.set(x + oz * sin * k, z + oz * cos * k, cos, sin);
+      G.uInR.value.set(ax * k, az * k, this.shutK);
+    } else G.uInR.value.z = 0;
+    this.tower?.veil(b?.h === HOLLOW.prop_clocktower ? 1 - this.shutK : 1);
+  }
+
+  /**
+   * A building shuts the view when the lens is inside it or has backed right behind it. It is taken out of the
+   * picture then, dot by dot (gfx/ink.ts SEE); its shadow stays.
+   */
+  private openView(dt: number) {
+    const near = this.cine ? 0 : 2, a = this.camera.position, b = this.camLook;
+    const hit = this.buildings.find(({ x, z, cos, sin, k, h: { wall: [hx, hz, top] } }) => {
+      if (a.y > top * k) return false;
+      // the line of sight against the walls, along both axes of the building
+      let t0 = 0, t1 = 1;
+      for (const [ux, uz, r] of [[cos, -sin, hx * k], [sin, cos, hz * k]]) {
+        const p = (a.x - x) * ux + (a.z - z) * uz, d = (b.x - a.x) * ux + (b.z - a.z) * uz || 1e-6;
+        if (Math.abs(p) > r + near) return false;
+        t0 = Math.max(t0, Math.min((-r - p) / d, (r - p) / d));
+        t1 = Math.min(t1, Math.max((-r - p) / d, (r - p) / d));
+      }
+      return t0 < t1;
+    });
+    if (hit && hit !== this.shut) { this.shut = hit; this.shutK = 0; }
+    this.shutK = damp(this.shutK, hit ? 1 : 0, 14, dt);
   }
 
   private updateProjectiles(dt: number) {
@@ -980,6 +1017,7 @@ export class FieldMode {
       this.camLook.lerp(this.cine.look, k);
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(this.camLook);
+      this.openView(dt);
       return;
     }
     this.cine = null;
@@ -997,6 +1035,7 @@ export class FieldMode {
       this.camLook.lerp(look, 1 - Math.exp(-20 * dt));
     }
     this.camera.position.copy(this.camPos);
+    this.openView(dt);
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt * 2.5);
       const s = this.shake * 0.25;
@@ -1005,6 +1044,9 @@ export class FieldMode {
     this.camera.lookAt(this.camLook);
   }
 }
+
+/** Where a building stands, the turn from world to its own axes, its scale and walls. */
+interface Building { x: number; z: number; cos: number; sin: number; k: number; h: Hollow }
 
 /** Arrow-key camera turn rates at full speed (rad/s). */
 const KEY_YAW_SPEED = 2.2;

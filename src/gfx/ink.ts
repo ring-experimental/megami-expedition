@@ -23,6 +23,9 @@ export const G = {
   uHero: { value: new THREE.Vector3(0, -99, 0) },
   /** 가리는 소품을 비워 보일 자리(주인공의 가슴)와 세기 0..1. 필드에서만 켠다 */
   uSee: { value: new THREE.Vector4() },
+  /** 시야를 막아 걷어 낼 건물의 상자: 가운데 x·z와 방향의 cos·sin / 반너비, 반깊이, 걷어 낸 정도 0..1 */
+  uIn: { value: new THREE.Vector4() },
+  uInR: { value: new THREE.Vector3() },
   uWind: { value: 1 },
   uLine: { value: 1 },
   uCloud: { value: 0.5 },
@@ -132,16 +135,16 @@ vec3 inkFog(vec3 col, vec3 P, vec3 cam){
 }
 `;
 
-/** 카메라와 주인공 사이를 가리거나 렌즈에 바짝 붙은 소품을 만화 망점처럼 비운다 */
+/** 카메라와 주인공 사이를 가리거나 렌즈에 바짝 붙은 소품을 만화 망점처럼 비운다. 렌즈가 속에 들어간 건물은 통째로 걷는다 */
 const SEE = /* glsl */ `
 #ifdef SEE
-uniform vec4 uSee; uniform vec2 uRes;
+uniform vec4 uSee,uIn; uniform vec3 uInR; uniform vec2 uRes;
 void seeThrough(vec3 P){
-  if(uSee.w<=0.) return;
+  vec2 h = P.xz-uIn.xy; float k = all(lessThan(abs(vec2(h.x*uIn.z-h.y*uIn.w, h.x*uIn.w+h.y*uIn.z)),uInR.xy)) ? uInR.z : 0.;
   vec3 a = uSee.xyz-cameraPosition, q = P-cameraPosition; float L = length(a); a /= L;
-  float t = dot(q,a); if(t>L-.7) return;
-  float R = mix(.6,1.2,clamp(t/L,0.,1.));
-  float k = max(1.-smoothstep(R*.5,R,length(q-a*t)), 1.-smoothstep(.9,2.,length(q)))*uSee.w;
+  float t = dot(q,a), R = mix(.6,1.2,clamp(t/L,0.,1.));
+  if(uSee.w>0. && t<L-.7) k = max(k, max(1.-smoothstep(R*.5,R,length(q-a*t)), 1.-smoothstep(.9,2.,length(q)))*uSee.w);
+  if(k<=0.) return;
   vec2 g = fract(mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy*190./uRes.y)-.5;
   if(length(g)<k*.72) discard;
 }
