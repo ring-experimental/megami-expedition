@@ -2,13 +2,13 @@
    party on the left, others on the right; narration has no portrait and a dim band. */
 .fdlg { position: absolute; inset: 0; z-index: 34; pointer-events: auto; }
 .fdlg::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(to top, rgba(11, 9, 7, 0.75), transparent); pointer-events: none; }
-.fd-por { position: absolute; bottom: 120px; width: 300px; height: 360px; opacity: 0; transition: opacity 0.18s, transform 0.22s var(--ease-pop); pointer-events: none; }
+.fd-por { position: absolute; bottom: 120px; width: 300px; height: 360px; opacity: 0; transition: opacity 0.18s, transform 0.22s var(--ease-pop); pointer-events: none;
+  clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); background: var(--gold); }
 .fd-por.left { left: 4%; transform: translateX(-40px); }
 .fd-por.right { right: 4%; transform: translateX(40px); }
 .fd-por.on { opacity: 1; transform: none; }
-.fd-por .fp-in { position: absolute; inset: 0; display: grid; place-items: end center; overflow: hidden; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
-  background: linear-gradient(to top, color-mix(in srgb, var(--c) 50%, var(--ink-0)), transparent 85%); font: 900 120px var(--f-cmd); color: var(--bone); }
-.fd-por .fp-in img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
+.fd-por .fp-in { --k: 0.6; --oy: 0.44; position: absolute; inset: 4px; display: grid; place-items: end center; overflow: hidden; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+  background: color-mix(in srgb, var(--c) 45%, var(--ink-0)); font: 900 120px var(--f-cmd); color: var(--bone); }
 .fd-band { position: absolute; left: 6%; right: 6%; bottom: 26px; min-height: 120px; padding: 30px 60px 18px 54px; isolation: isolate; }
 .fd-band::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(11, 9, 7, 0.95); transform: skewX(-14deg); border-left: 5px solid var(--gold); border-right: 5px solid var(--gold); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6); }
 .fdlg.narr .fd-band::before { border-color: var(--bone-dim); }
@@ -36,5 +36,12 @@ body.pad .fd-opt .n { display: none; }
 .fdlg.black { z-index: 51; background: var(--ink-0); }
 .fdlg.black .fd-band::before { background: transparent; border-color: transparent; box-shadow: none; }
 .fdlg.black .fd-text { font-size: 22px; }
+/* stills: an ink painting fills the screen behind the band and drifts slowly in */
+.fd-stills { position: absolute; inset: 0; overflow: hidden; }
+.fd-stills img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s; animation: stillDrift 16s linear forwards; }
+.fd-stills img.on { opacity: 1; }
+@keyframes stillDrift { from { transform: scale(1.02); } to { transform: scale(1.12) translateY(-1.5%); } }
+.fdlg.has-still .fd-band::before, .fdlg.black.has-still .fd-band::before { background: rgba(11, 9, 7, 0.86); }
+.fdlg.has-still .fd-text { color: var(--bone); }
 /* the backlog (ui/backlog.ts) covers the conversation; the band steps away while it is open */
 .fdlg.log-open { visibility: hidden; }

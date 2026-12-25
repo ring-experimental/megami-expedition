@@ -20,7 +20,8 @@ import { DefenseSession, QTE_MULT, QteSession, spaceHits, type DefenseResult, ty
 import { negotiate } from './negotiation';
 import { CRYSTAL_NAME, crystalDrop } from '../data/parts';
 import { TIPS, type TipId } from './tips';
-import { icon } from '../ui/art';
+import { gearIcon, icon } from '../ui/art';
+import type { L } from '../story/story';
 
 export interface BattleRequest {
   formation: string[];
@@ -46,7 +47,7 @@ export interface BattleEvent {
   /** sq03: break the enemy with ≥3 parries and no items → it yields */
   duel?: boolean;
   /** lines the enemy speaks in battle: entering phase 2, all hits parried, cornered before a talk */
-  lines?: { p2?: string; parried?: string; cornered?: [string, string][] };
+  lines?: { p2?: string; parried?: string; cornered?: L[] };
 }
 
 /** What happened, for the story (read after start() resolves). */
@@ -458,7 +459,7 @@ export class BattleMode {
     const cmds: MenuItem<string>[] = [
       { label: `${icon('cmd', 'attack')}공격`, right: 'AP +1', desc: u.hero?.basicMelee === false || u.species?.archetype === 'wisp' ? '원거리 기본 공격. AP +1' : '기본 공격. AP +1', value: 'attack' },
       { label: `${icon('cmd', 'skill')}스킬`, right: '▶', desc: 'AP를 소모하는 스킬. 사용 중 타이밍 입력(QTE)으로 위력 상승.', value: 'skill' },
-      ...(combos.length ? [{ label: `${icon('cmd', 'skill')}연계`, right: `${this.gauge.toFixed(1)}칸`, desc: '증기압을 써서 동료와 연계기를 쓴다.', value: 'combo', disabled: !combos.some((c) => c.cost <= this.gauge) }] : []),
+      ...(combos.length ? [{ label: `${icon('cmd', 'link')}연계`, right: `${this.gauge.toFixed(1)}칸`, desc: '증기압을 써서 동료와 연계기를 쓴다.', value: 'combo', disabled: !combos.some((c) => c.cost <= this.gauge) }] : []),
       ...(canTalk ? [{ label: `${icon('cmd', 'talk')}대화`, right: '▶', desc: '적과 협상해 동료로 영입을 시도한다. (턴 소모)', value: 'talk' }] : []),
       { label: `${icon('cmd', 'item')}아이템`, right: '▶', desc: '소지품을 사용한다.', value: 'item' },
       { label: `${icon('cmd', 'flee')}도주`, desc: ev?.noFlee ? '이 전투에서는 도망칠 수 없다.' : '전투에서 벗어난다.', value: 'flee', disabled: !!ev?.noFlee },
@@ -867,7 +868,7 @@ export class BattleMode {
     const choice = await this.bui.menuAt<string>('Hold Up', [
       { label: '총공격', right: '전원', desc: '파티 전원이 덤벼들어 적 전체에 큰 피해. 마지막에 타이밍을 맞추면 위력 상승.', value: 'allout' },
       { label: '포위 협상', right: '▶', desc: '도망칠 곳 없는 적과 협상한다. 영입 확률 +25%, 화를 내도 달아나거나 격노하지 않는다.', value: 'talk', disabled: !talkable.length },
-      { label: '갈취', right: `⚙ ~${Math.round(loot * 1.5)}`, desc: '기어와 물건을 받아내고 놓아준다. 전투가 끝나지만 경험치는 없다.', value: 'extort' },
+      { label: '갈취', right: `${gearIcon()} ~${Math.round(loot * 1.5)}`, desc: '기어와 물건을 받아내고 놓아준다. 전투가 끝나지만 경험치는 없다.', value: 'extort' },
       { label: '그대로 계속', desc: '포위를 풀고 전투를 계속한다.', value: 'none' },
     ], 40, 0.55, { cancellable: false });
     await cut.close();
@@ -938,7 +939,7 @@ export class BattleMode {
     }
     st.money += money;
     Sfx.play('chest');
-    this.game.ui.banner('갈취 성공', `⚙ ${money} 기어${got.length ? ' · ' + got.join(' · ') : ''}`, 'gold', 2200);
+    this.game.ui.banner('갈취 성공', `${gearIcon()} ${money} 기어${got.length ? ' · ' + got.join(' · ') : ''}`, 'gold', 2200);
     await Promise.all(foes.map((e) => this.vanish(e)));
   }
 

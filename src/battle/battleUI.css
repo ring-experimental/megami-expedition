@@ -9,7 +9,7 @@
 .to-chip { position: relative; flex: none; width: 38px; height: 38px; clip-path: polygon(24% 0, 100% 0, 76% 100%, 0 100%); background: var(--gold-dk); transition: width 0.22s var(--ease-pop), height 0.22s var(--ease-pop); }
 .to-chip.enemy { background: var(--crimson); }
 .to-chip.party { background: var(--gold); }
-.to-chip .chip-in { position: absolute; inset: 3px; clip-path: polygon(24% 0, 100% 0, 76% 100%, 0 100%); display: grid; place-items: center; overflow: hidden;
+.to-chip .chip-in { --k: 0.86; --oy: 0.47; position: absolute; inset: 3px; clip-path: polygon(24% 0, 100% 0, 76% 100%, 0 100%); display: grid; place-items: center; overflow: hidden;
   background: color-mix(in srgb, var(--c) 50%, var(--ink-0)); font: 900 15px var(--f-cmd); color: var(--bone); }
 .to-chip.now { width: 58px; height: 58px; margin: 0 6px; }
 .to-chip.now .chip-in { inset: 4px; font-size: 22px; }
@@ -26,8 +26,7 @@
 .pc-frame, .pc-inner { position: absolute; clip-path: polygon(var(--sl) 0, 100% 0, calc(100% - var(--sl)) 100%, 0 100%); }
 .pc-frame { inset: 0; background: var(--gold-dk); }
 .pc-inner { inset: 2px; background: var(--ink-1); }
-.party-card .portrait { position: absolute; inset: 0; display: grid; place-items: center; font: 900 30px var(--f-cmd); color: var(--bone); }
-.party-card .portrait .pimg { object-fit: cover; object-position: 50% 30%; }
+.party-card .portrait { --k: 0.76; --oy: 0.3; position: absolute; inset: 0; display: grid; place-items: center; font: 900 30px var(--f-cmd); color: var(--bone); }
 /* ink rises from the bottom so the text reads over the art */
 .party-card .portrait::after { content: ''; position: absolute; z-index: 2; inset: 0; background: linear-gradient(transparent 38%, rgba(11, 9, 7, 0.82) 62%, var(--ink-0) 88%); }
 /* info rows lean with the frame: skewed from the bottom-left corner */
@@ -152,14 +151,20 @@
 .def-hint::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(11, 9, 7, 0.9); transform: skewX(-14deg); border-left: 4px solid var(--crimson); border-right: 4px solid var(--crimson); }
 
 /* ---------- cut-in (skills, BREAK, COUNTER) ---------- */
-.cutin { position: absolute; left: 0; right: 0; top: 30%; height: 150px; z-index: 22; pointer-events: none; transform: rotate(-7deg); }
-.cutin .ci-band { position: absolute; left: -10%; right: -10%; top: 22px; height: 106px; background: var(--ink-0); box-shadow: 0 -3px 0 var(--gold), 0 3px 0 var(--gold); animation: ciBand 0.7s var(--ease-settle) forwards; }
+.cutin { position: absolute; left: 0; right: 0; top: 28%; height: 200px; z-index: 22; pointer-events: none; transform: rotate(-7deg); }
+.cutin .ci-band { position: absolute; left: -10%; right: -10%; top: 15px; height: 170px; background: var(--ink-0); box-shadow: 0 -3px 0 var(--gold), 0 3px 0 var(--gold); animation: ciBand 0.7s var(--ease-settle) forwards; }
 .cutin.enemy .ci-band { box-shadow: 0 -3px 0 var(--crimson), 0 3px 0 var(--crimson); }
-.cutin .ci-ink { position: absolute; left: 0; top: 0; width: 100%; height: 100%; animation: ciInk 0.7s ease-out forwards; }
-.cutin .ci-por { position: absolute; left: 12%; top: 0; width: 170px; height: 150px; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); overflow: hidden; display: grid; place-items: center;
+.cutin .ci-ink { position: absolute; left: -4%; top: -22%; width: 112%; height: 144%; animation: ciInk 0.7s ease-out forwards; }
+/* the picture runs along the band from its left end and melts into the ink; the name stands on the right */
+.cutin .ci-por { --k: 0.62; --oy: 0.5; position: absolute; left: -3%; top: 15px; width: 440px; height: 170px; overflow: hidden; display: grid; place-items: center;
+  -webkit-mask: linear-gradient(90deg, #000 62%, transparent 96%); mask: linear-gradient(90deg, #000 62%, transparent 96%);
   font: 900 64px var(--f-cmd); color: var(--bone); background: color-mix(in srgb, var(--c) 45%, var(--ink-0)); animation: ciPor 0.7s var(--ease-settle) forwards; }
-.cutin .ci-text { position: absolute; left: calc(12% + 190px); top: 30px; white-space: nowrap; animation: ciText 0.7s var(--ease-settle) forwards; }
-.cutin.noportrait .ci-text { left: 0; right: 0; text-align: center; }
+.cutin .ci-por.wide { width: 698px; }
+.ci-wide { position: absolute; left: 0; max-width: none; }
+.ci-wide.kai { top: -41cqh; height: 176.3cqh; }
+.ci-wide.lyra { top: -34.7cqh; height: 153.7cqh; }
+.cutin .ci-text { position: absolute; right: 9%; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; white-space: nowrap; animation: ciText 0.7s var(--ease-settle) forwards; }
+.cutin.noportrait .ci-text { left: 0; right: 0; align-items: center; }
 .cutin .ci-title { font: 400 62px/1 var(--f-ink); color: var(--gold-hi); text-shadow: 4px 4px 0 #000; letter-spacing: 0.02em; }
 .cutin .ci-sub { margin-top: 6px; font: 800 16px var(--f-cmd); color: var(--bone); }
 @keyframes ciBand { 0% { clip-path: inset(0 100% 0 0); } 18% { clip-path: inset(0 0 0 0); } 82% { clip-path: inset(0 0 0 0); opacity: 1; } 100% { clip-path: inset(0 0 0 100%); opacity: 1; } }
@@ -198,7 +203,8 @@
 .target-arrow img { object-fit: contain; transform: rotate(14deg); filter: drop-shadow(0 3px 0 #000); }
 .ci-ink img { object-fit: fill; }
 .art-ink-splat .popup.parry::before, .art-ink-splat .popup.break-pop::before, .art-ink-splat .popup.weak-tag::before {
-  left: -40%; right: -40%; top: -60%; bottom: -60%; border-radius: 0; background: var(--art-ink-splat) center / contain no-repeat; transform: rotate(-6deg); }
+  left: -45%; right: -45%; top: 50%; bottom: auto; height: auto; aspect-ratio: 1; border-radius: 0; background: var(--art-ink-splat) center / contain no-repeat; transform: translateY(-50%) rotate(-6deg); animation-name: inkBurst; }
+@keyframes inkBurst { from { transform: translateY(-50%) rotate(-16deg) scale(0.3); } }
 .art-ink-splat .popup.parry::after, .art-ink-splat .popup.break-pop::after, .art-ink-splat .popup.weak-tag::after { display: none; }
 .art-ink-tex .cb-item:not(.sel)::before, .art-ink-tex .cr-item:not(.sel) > div::before, .art-ink-tex .def-hint::before, .art-ink-tex .move-name::before,
 .art-ink-tex .cutin .ci-band, .art-ink-tex .enemy-plate.battle.targeted::before, .art-ink-tex .cr-desc, .art-ink-tex .cb-desc {
@@ -213,9 +219,8 @@
 /* big portrait of the enemy, right side, slanted window */
 .talk-por { position: absolute; right: 5%; bottom: 120px; width: 330px; height: 420px; z-index: 14; pointer-events: none;
   clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); background: var(--gold); animation: porIn 0.32s var(--ease-pop); transition: filter 0.2s; }
-.talk-por .tp-in { position: absolute; inset: 5px; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); overflow: hidden; display: grid; place-items: center;
+.talk-por .tp-in { --k: 0.66; --oy: 0.42; position: absolute; inset: 5px; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); overflow: hidden; display: grid; place-items: center;
   background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 55%, var(--ink-2)), var(--ink-0) 75%); font: 900 140px var(--f-cmd); color: var(--bone); }
-.talk-por .pimg { object-fit: cover; }
 .talk-por.dim { filter: brightness(0.45) saturate(0.6); }
 .talk-por.happy { animation: porHop 0.35s var(--ease-pop); }
 .talk-por.angry { animation: porShake 0.35s linear; }
@@ -320,7 +325,7 @@
 .rs-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(11, 9, 7, 0.9); transform: skewX(-14deg); border-left: 4px solid var(--gold-dk); }
 .rs-card.up::before { border-left-color: var(--gold-hi); }
 .rs-card.reserve { opacity: 0.75; }
-.rs-por { flex: none; width: 104px; height: 92px; margin-left: -10px; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); overflow: hidden; display: grid; place-items: center;
+.rs-por { --k: 0.8; --oy: 0.46; flex: none; width: 104px; height: 92px; margin-left: -10px; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); overflow: hidden; display: grid; place-items: center;
   background: color-mix(in srgb, var(--c) 45%, var(--ink-0)); font: 900 30px var(--f-cmd); color: var(--bone); position: relative; }
 .rs-info { flex: 1; min-width: 0; padding: 10px 30px 0 6px; }
 .rs-name { display: flex; align-items: baseline; gap: 8px; font: 800 19px var(--f-cmd); color: var(--bone); transform: rotate(-3deg); transform-origin: left; }
@@ -436,10 +441,9 @@
 .holdup .hu-ink svg, .holdup .hu-ink img { width: 100%; height: 100%; }
 @keyframes huInk { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .holdup .hu-panels { position: absolute; right: 4%; top: 12%; bottom: 14%; width: min(62%, 760px); display: flex; gap: 14px; transform: rotate(-9deg); }
-.holdup .hu-panel { position: relative; flex: 1; overflow: hidden; display: grid; place-items: center; clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
+.holdup .hu-panel { --k: 0.8; --oy: 0.38; position: relative; flex: 1; overflow: hidden; display: grid; place-items: center; clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
   background: color-mix(in srgb, var(--c) 55%, var(--ink-0)); box-shadow: inset 0 0 0 4px var(--gold); font: 900 90px var(--f-cmd); color: var(--bone);
   animation: huPanel 0.32s var(--ease-pop) backwards; animation-delay: calc(0.16s + var(--i) * 0.12s); }
-.holdup .hu-panel img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .holdup .hu-panel::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--gold); clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%); }
 @keyframes huPanel { from { transform: translate(140%, -30%) scale(1.3); opacity: 0; } 70% { transform: translate(-4%, 1%); opacity: 1; } }
 .holdup .hu-title { position: absolute; left: 4%; top: 13%; transform: rotate(-9deg); animation: huTitle 0.4s var(--ease-pop) backwards; animation-delay: calc(0.3s + var(--n, 3) * 0.12s); }

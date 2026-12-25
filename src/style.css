@@ -61,6 +61,13 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 0.35em; margin: 0 1px;
 /* ---------- loading ---------- */
 .loading { position: absolute; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 40%, #2b2014, #0d0a07 70%); transition: opacity 0.6s; }
 .loading.out { opacity: 0; }
+/* key visual behind the bar; it fades in once the picture has loaded */
+.loading.art { justify-content: flex-end; gap: 10px; padding: 0 5% 36px; background: var(--ink-0); }
+.ld-art { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 66%; }
+.loading.art::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, rgba(11, 9, 7, 0.86), rgba(11, 9, 7, 0) 38%); }
+.loading.art .ld-title { font-size: 26px; text-shadow: 0 2px 10px #000; }
+.loading.art .ld-bar { width: min(320px, 60vw); height: 6px; border-radius: 0; }
+.loading.art .ld-text { color: var(--bone); text-shadow: 0 1px 4px #000; }
 .ld-title { font: 800 42px var(--title); letter-spacing: 0.12em; color: var(--brass-hi); text-shadow: 0 0 24px rgba(255, 200, 100, 0.35); }
 .ld-bar { width: min(420px, 70vw); height: 10px; border: 1px solid var(--brass); border-radius: 6px; overflow: hidden; background: #1a130b; }
 .ld-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--brass), var(--aether)); transition: width 0.3s; }
@@ -139,8 +146,16 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 0.35em; margin: 0 1px;
 
 /* ---------- 2D asset hooks (public/art/...) ---------- */
 .portrait, .to-chip, .dl-portrait { position: relative; overflow: hidden; }
-.pimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+/* the frames portraits sit in (sized boxes: container units below measure them) */
+.chip-in, .party-card .portrait, .ci-por, .hu-panel, .tp-in, .rs-por, .fp-in, .fc-por, .pt-por, .bs-chip, .bs-por { container-type: size; }
+/* transparent busts cover the frame, over the same dim brass glow the ink portraits are painted on */
+.pimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: radial-gradient(circle at 50% 46%, #3d2f18, #17130c 68%); }
+/* ink portraits: the face (--fx, --fy of the picture) lands in the middle of the frame at --oy of its height.
+   Each frame sets --k (zoom) and --oy; the picture always covers the frame */
+.pimg.face { --iw: max(100cqw, 75cqh, 100cqw * var(--fz) * var(--k, 0.8)); --ih: calc(var(--iw) * 4 / 3); inset: auto; width: var(--iw); height: var(--ih); max-width: none;
+  left: clamp(100cqw - var(--iw), 50cqw - var(--fx) * var(--iw), 0px); top: clamp(100cqh - var(--ih), var(--oy, 0.42) * 100cqh - var(--fy) * var(--ih), 0px); }
 .ico { display: inline-block; vertical-align: -0.2em; width: 1.25em; height: 1.25em; object-fit: contain; margin-right: 0.35em; }
+.ico-cmd { background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .cmd-item .ico-cmd { width: 1.45em; height: 1.45em; vertical-align: -0.35em; }
 .st .ico-st { width: 1.35em; height: 1.35em; margin-right: 1px; vertical-align: -0.3em; }
 .move-name .ico, .toast .ico { width: 1.4em; height: 1.4em; }

@@ -16,21 +16,55 @@ const find = (base: string) => {
   return null;
 };
 
-export type Expression = 'happy' | 'angry';
+export type Expression = 'happy' | 'angry' | 'serious' | 'worried';
 
-/** Portrait content for a circular/rounded frame: art/portraits/<id>[_expr].png or the name's first letter. */
+/**
+ * Ink portraits (opaque 3:4 pictures): where the face sits in the picture (x, y) and how many
+ * frame widths the picture spans at --k 1. The frames' CSS places the face with these
+ * (.pimg.face in style.css). Portraits not listed are transparent busts that just cover the frame.
+ */
+const FACE: Record<string, [x: number, y: number, zoom: number]> = {
+  kai: [0.53, 0.4, 2.3], lyra: [0.57, 0.44, 2.2], bail: [0.46, 0.35, 2.4], marta: [0.57, 0.4, 2.3],
+  cograt: [0.6, 0.5, 1.7], slime: [0.53, 0.56, 1.35], wisp: [0.5, 0.62, 1.35], beetle: [0.62, 0.42, 1.6],
+  knight: [0.52, 0.44, 1.9], prism_moth: [0.62, 0.42, 1.6], grand_carillon: [0.55, 0.62, 1.35],
+  // pictures whose pose moves the face
+  beetle_angry: [0.62, 0.61, 1.6], grand_carillon_angry: [0.56, 0.7, 1.35],
+};
+
+/** Portrait content for a frame: art/portraits/<id>[_expr] or the name's first letter. */
 export function portraitInner(id: string, name: string, expr?: Expression) {
   const src = (expr && find(`art/portraits/${id}_${expr}`)) || find(`art/portraits/${id}`);
-  return src ? `<img class="pimg" src="${src}" alt="">` : `<span>${name[0] ?? ''}</span>`;
+  if (!src) return `<span>${name[0] ?? ''}</span>`;
+  const f = FACE[`${id}_${expr}`] ?? FACE[id];
+  return f ? `<img class="pimg face" style="--fx:${f[0]};--fy:${f[1]};--fz:${f[2]}" src="${src}" alt="">` : `<img class="pimg" src="${src}" alt="">`;
+}
+
+/**
+ * Picture of the cut-in band: Kai and Lyra have one drawn for it (eyes across the band), ink
+ * portraits use their angry face, and the rest keep the transparent bust art/portraits/cutin_<id>.
+ */
+export function cutinInner(id: string, name: string) {
+  const own = find(`art/portraits/cutin_${id}`);
+  if (own && (id === 'kai' || id === 'lyra')) return `<img class="ci-wide ${id}" src="${own}" alt="">`;
+  if (FACE[id] || !own) return portraitInner(id, name, 'angry');
+  return `<img class="pimg" src="${own}" alt="">`;
 }
 
 export type IconKind = 'cmd' | 'el' | 'item' | 'st';
 
-/** Inline icon: art/icons/<kind>_<id>.png, or the fallback text (emoji) when absent. */
+/**
+ * Inline icon: art/icons/<kind>_<id>, or the fallback text (emoji) when absent. Command icons are
+ * white shapes stamped in the current text colour, so they invert with the selected blade.
+ */
 export function icon(kind: IconKind, id: string, fallback = '') {
   const src = find(`art/icons/${kind}_${id}`);
-  return src ? `<img class="ico ico-${kind}" src="${src}" alt="">` : fallback;
+  if (!src) return fallback;
+  if (kind === 'cmd') return `<i class="ico ico-cmd" style="-webkit-mask-image:url('${src}');mask-image:url('${src}')"></i>`;
+  return `<img class="ico ico-${kind}" src="${src}" alt="">`;
 }
+
+/** Money (기어): the pile of cogs, or the plain sign when the picture is missing. */
+export const gearIcon = () => icon('item', 'gears', '⚙');
 
 export function logoSrc() {
   return find('art/ui/logo');

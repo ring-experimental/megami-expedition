@@ -6,13 +6,16 @@ import { ITEMS } from '../data/items';
 import { PARTS, CRYSTAL_NAME } from '../data/parts';
 import { SPECIES } from '../data/units';
 import type { Element } from '../data/types';
-import { icon } from '../ui/art';
+import { gearIcon, icon, type Expression } from '../ui/art';
 import type { Game } from '../game/game';
 import type { BattleEvent, BattleReport, BattleResult } from '../battle/battle';
 import { Chapter1 } from './chapter1';
 
-/** A scene line: [speaker, text] — the speaker picks the portrait (see SPEAKERS). */
-export type L = [string, string];
+/**
+ * A scene line: [speaker, text] — the speaker picks the portrait (see SPEAKERS). The third item is
+ * the portrait's expression, or a still (art/stills/<id>) that fills the screen behind the line.
+ */
+export type L = [who: string, text: string, look?: Expression | { still: string }];
 
 /** Display name → portrait id / colour. Unknown names are narration-style system voices. */
 const SPEAKERS: Record<string, { pid: string; color: string }> = {
@@ -59,10 +62,11 @@ export class Story {
   // ---------------------------------------------------------------------
   // Scene helpers
   // ---------------------------------------------------------------------
-  line([who, text]: L): Line {
-    if (who === '내레이션') return { who: '', text };
+  line([who, text, look]: L): Line {
+    const still = typeof look === 'object' ? look.still : undefined;
+    if (who === '내레이션') return { who: '', text, still };
     const sp = SPEAKERS[who];
-    return { who, text, pid: sp?.pid || undefined, color: sp?.color };
+    return { who, text, still, face: typeof look === 'string' ? look : undefined, pid: sp?.pid || undefined, color: sp?.color };
   }
 
   /** Play lines, then close the band. */
@@ -71,10 +75,10 @@ export class Story {
     this.dlg.close();
   }
 
-  /** Narration over a black screen (openings, title cards). */
-  async black(...lines: string[]) {
+  /** Narration over a black screen (openings, title cards), or over a still: [text, still id]. */
+  async black(...lines: (string | [text: string, still: string])[]) {
     this.dlg.setBlack(true);
-    for (const t of lines) await this.dlg.say({ who: '', text: t });
+    for (const l of lines) await this.dlg.say(typeof l === 'string' ? { who: '', text: l } : { who: '', text: l[0], still: l[1] });
     this.dlg.close();
     this.dlg.setBlack(false);
   }
@@ -96,7 +100,7 @@ export class Story {
     for (const [id, n] of Object.entries(r.items ?? {})) { st.addItem(id, n); parts.push(`${icon('item', id, ITEMS[id].icon)} ${ITEMS[id].name} ×${n}`); }
     for (const [id, n] of Object.entries(r.parts ?? {})) { st.parts[id] = (st.parts[id] ?? 0) + n; parts.push(`부품 <b>${PARTS[id].name}</b>`); }
     if (r.crystals) { st.addCrystals(r.crystals); for (const [e, n] of Object.entries(r.crystals)) parts.push(`${icon('el', e, '◆')} ${CRYSTAL_NAME[e as Element]} ×${n}`); }
-    if (r.money) { st.money += r.money; parts.push(`⚙ ${r.money} 기어`); }
+    if (r.money) { st.money += r.money; parts.push(`${gearIcon()} ${r.money} 기어`); }
     if (parts.length) { Sfx.play('chest'); this.toast(`${note ? `<b>${note}</b> · ` : ''}${parts.join(' · ')}`, 'gold', 4200); }
   }
 

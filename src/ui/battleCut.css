@@ -34,7 +34,7 @@
 /* ink burst where the cut passes the enemy */
 .bc-splat { position: absolute; z-index: 2; width: 84vh; height: 42vh; background: var(--splat-c); opacity: 0;
   transform: translate(-50%, -50%) rotate(-6deg) scale(0.4); animation: bcSplat 500ms cubic-bezier(.2, .8, .2, 1) forwards; }
-.bc-splat.art { -webkit-mask: var(--splat) center / contain no-repeat; mask: var(--splat) center / contain no-repeat; }
+.bc-splat.art { width: 72vh; height: 72vh; -webkit-mask: var(--splat) center / contain no-repeat; mask: var(--splat) center / contain no-repeat; }
 .bc-splat:not(.art) { border-radius: 50%; width: 40vh; height: 12vh; filter: blur(3px); }
 @keyframes bcSplat {
   0% { opacity: 0; transform: translate(-50%, -50%) rotate(-6deg) scale(0.4); }

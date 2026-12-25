@@ -5,7 +5,7 @@ import { el } from '../core/utils';
 import { ELEMENT_NAME, STATUS_INFO, type Element } from '../data/types';
 import { State } from '../game/state';
 import type { UI } from '../ui/ui';
-import { artSrc, icon, portraitInner, type Expression } from '../ui/art';
+import { artSrc, cutinInner, gearIcon, icon, portraitInner, type Expression } from '../ui/art';
 import { gearSvg } from '../ui/ornaments';
 import { Backlog } from '../ui/backlog';
 import { bindInput, pb } from '../ui/glyph';
@@ -235,7 +235,7 @@ export class BattleUI {
       const b = bonuses[i];
       // the chip is clipped to its slanted shape, so the bonus tag sits beside it in a slot wrapper
       const slot = el('div', `to-slot ${u.side}`, b ? `<span class="to-bonus b-${b}">${BONUS[b]}</span>` : '', this.order);
-      const c = el('div', `to-chip ${u.side}${i === 0 ? ' now' : ''}${u.broken ? ' broken' : ''}`, `<div class="chip-in">${portraitInner(u.pid, u.name)}</div>`);
+      const c = el('div', `to-chip ${u.side}${i === 0 ? ' now' : ''}${u.broken ? ' broken' : ''}`, `<div class="chip-in">${portraitInner(u.pid, u.name, u.side === 'enemy' ? 'angry' : undefined)}</div>`);
       slot.prepend(c);
       c.style.setProperty('--c', u.color);
       c.title = u.name;
@@ -448,8 +448,8 @@ export class BattleUI {
   /** Slanted ink band with portrait + title. Resolves after `hold` seconds; the band clears itself. */
   async cutIn(opts: { title: string; sub?: string; unit?: BUnit; enemy?: boolean }, hold = 0.5) {
     const u = opts.unit;
-    const bust = u && artSrc('portraits/cutin_' + u.pid);
-    const por = u ? `<div class="ci-por" style="--c:${u.color}">${bust ? `<img class="pimg" src="${bust}" alt="">` : portraitInner(u.pid, u.name)}</div>` : '';
+    const pic = u ? cutinInner(u.pid, u.name) : '';
+    const por = u ? `<div class="ci-por${pic.includes('ci-wide') ? ' wide' : ''}" style="--c:${u.color}">${pic}</div>` : '';
     const e = el('div', `cutin${u ? '' : ' noportrait'}${opts.enemy ? ' enemy' : ''}`,
       `<div class="ci-band"></div><div class="ci-ink">${img(artSrc('ui/ink_band'), INK_SVG)}</div>${por}<div class="ci-text"><div class="ci-title">${opts.title}</div>${opts.sub ? `<div class="ci-sub">${opts.sub}</div>` : ''}</div>`,
       this.root);
@@ -462,10 +462,7 @@ export class BattleUI {
   // one over an ink wash, then the title. Stays up behind the choice; close() folds it away.
   // -------------------------------------------------------------------------
   async holdUp(party: BUnit[]) {
-    const panels = party.map((u, i) => {
-      const bust = artSrc('portraits/cutin_' + u.pid);
-      return `<div class="hu-panel" style="--i:${i};--c:${u.color}">${bust ? `<img class="pimg" src="${bust}" alt="">` : portraitInner(u.pid, u.name)}</div>`;
-    }).join('');
+    const panels = party.map((u, i) => `<div class="hu-panel" style="--i:${i};--c:${u.color}">${portraitInner(u.pid, u.name, u.pid === 'kai' ? 'serious' : 'angry')}</div>`).join('');
     const e = el('div', 'holdup', `<div class="hu-wash"></div><div class="hu-ink">${img(artSrc('ui/ink_band'), INK_SVG)}</div>
       <div class="hu-panels" style="--n:${party.length}">${panels}</div>
       <div class="hu-title"><span>Hold Up</span><small>적 전원 브레이크 — 포위했다!</small></div>`, this.root);
@@ -788,7 +785,7 @@ export class BattleUI {
       const total = d.bonuses.reduce((s, b) => s + b.pct, 0);
       lines.push(`<b class="bonus">전술</b><span>×${(1 + total / 100).toFixed(1)} <small>${d.bonuses.map((b) => `${b.label} +${b.pct}%`).join(' · ')}</small></span>`);
     }
-    lines.push(`<b>EXP</b><span class="num">${d.xp}</span>`, `<b>⚙ 기어</b><span class="num gear">0</span>`);
+    lines.push(`<b>EXP</b><span class="num">${d.xp}</span>`, `<b>${gearIcon()} 기어</b><span class="num gear">0</span>`);
     for (const h of d.drops) lines.push(`<b>획득</b><span>${h}</span>`);
     for (const n of d.recruited) lines.push(`<b class="rec">영입</b><span>${n}</span>`);
     for (const html of lines) {

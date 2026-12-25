@@ -1,14 +1,14 @@
 import { Input, K } from '../core/input';
 import { Sfx } from '../core/audio';
 import { el } from '../core/utils';
-import { portraitInner, type Expression } from './art';
+import { artSrc, portraitInner, type Expression } from './art';
 import { bindInput, pb } from './glyph';
 import { Backlog, BACKLOG_KEYS, showBacklog } from './backlog';
 import type { UI } from './ui';
 import './dialogue.css';
 
-/** One line of a field scene. `who` is a display name; `pid` picks the portrait (none = narration). */
-export interface Line { who: string; text: string; pid?: string; face?: Expression; color?: string }
+/** One line of a field scene. `who` is a display name; `pid` picks the portrait (none = narration); `still` is a full-screen picture (art/stills/<id>) behind it. */
+export interface Line { who: string; text: string; pid?: string; face?: Expression; color?: string; still?: string }
 
 const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 
@@ -39,7 +39,7 @@ export class Dialogue {
 
   private ensure() {
     if (this.root) return this.root;
-    const r = el('div', 'fdlg', `<div class="fd-por left"></div><div class="fd-por right"></div>
+    const r = el('div', 'fdlg', `<div class="fd-stills"></div><div class="fd-por left"></div><div class="fd-por right"></div>
       <div class="fd-band"><div class="fd-name"></div><div class="fd-text"></div><div class="fd-choices"></div><div class="fd-next"></div></div>`, this.ui.topLayer);
     bindInput(r.querySelector('.fd-next') as HTMLElement, (s) => (s.device === 'pad' ? pb('a') : '▼'));
     r.addEventListener('click', () => this.advance?.());
@@ -76,8 +76,28 @@ export class Dialogue {
     this.pick = null;
   }
 
+  /** Crossfade the picture behind the band; a line without one clears it. */
+  private still(id = '') {
+    const box = this.root!.querySelector('.fd-stills') as HTMLElement;
+    if ((box.dataset.id ?? '') === id) return;
+    box.dataset.id = id;
+    for (const old of box.children) {
+      old.classList.remove('on');
+      old.addEventListener('transitionend', () => old.remove(), { once: true });
+    }
+    const src = id && artSrc('stills/' + id);
+    this.root!.classList.toggle('has-still', !!src);
+    if (!src) return;
+    const im = new Image();
+    im.src = src;
+    im.alt = '';
+    box.append(im);
+    void im.decode().catch(() => {}).then(() => requestAnimationFrame(() => im.classList.add('on')));
+  }
+
   private show(line: Line) {
     const r = this.ensure();
+    this.still(line.still);
     const party = line.pid === 'kai' || line.pid === 'lyra';
     const narr = !line.pid;
     r.classList.toggle('narr', narr);

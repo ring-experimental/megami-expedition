@@ -15,7 +15,7 @@ import { SPECIES } from '../data/units';
 import { CRYSTAL_NAME, crystalDrop } from '../data/parts';
 import { State } from '../game/state';
 import { FieldHud } from '../ui/fieldHud';
-import { icon } from '../ui/art';
+import { gearIcon, icon } from '../ui/art';
 import { pb } from '../ui/glyph';
 import type { Game } from '../game/game';
 import { Player } from './player';
@@ -975,7 +975,7 @@ export class FieldMode {
       st.addCrystals(c.def.crystals);
       for (const [e, n] of Object.entries(c.def.crystals)) parts.push(`${icon('el', e, '◆')} ${CRYSTAL[e as Element]} ×${n}`);
     }
-    if (c.def.money) { st.money += c.def.money; parts.push(`⚙ ${c.def.money} 기어`); }
+    if (c.def.money) { st.money += c.def.money; parts.push(`${gearIcon()} ${c.def.money} 기어`); }
     if (c.def.flag) { st.setFlag(c.def.flag); if (c.def.flagText) parts.unshift(`<b>${c.def.flagText}</b>`); this.game.story.refresh(); }
     Sfx.play('chest');
     this.fx.sparks.burst(c.obj.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 30, { color: 0xffd34a, speed: 4, up: 1.5, life: 0.8, size: 0.14, gravity: 4 });

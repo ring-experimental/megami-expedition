@@ -3,7 +3,7 @@ import { clamp, pick, shuffle } from '../core/utils';
 import { DEMANDS, PERSONALITIES, QUESTIONS, type Tone } from '../data/negotiation';
 import { ITEMS } from '../data/items';
 import { State } from '../game/state';
-import { icon } from '../ui/art';
+import { gearIcon, icon } from '../ui/art';
 import type { BattleUI } from './battleUI';
 import type { BUnit } from './bunit';
 
@@ -95,7 +95,7 @@ export async function negotiate(ui: BattleUI, talker: BUnit, enemy: BUnit, showH
     let detail = '';
     let can = true;
     if (d.kind === 'item') { detail = `${icon('item', d.item!, ITEMS[d.item!].icon)} ${ITEMS[d.item!].name} (보유 ${st.inventory[d.item!] ?? 0})`; can = (st.inventory[d.item!] ?? 0) > 0; }
-    if (d.kind === 'money') { detail = `⚙ ${d.amount} 기어 (보유 ${st.money})`; can = st.money >= d.amount!; }
+    if (d.kind === 'money') { detail = `${gearIcon()} ${d.amount} 기어 (보유 ${st.money})`; can = st.money >= d.amount!; }
     if (d.kind === 'hp') { const amt = Math.ceil(talker.maxHp * d.amount!); detail = `${talker.name}의 HP ${amt}`; can = talker.hp > amt; }
     const idx = await ui.choose(name, `${d.text}<div class="demand">요구: ${detail}</div>`, [can ? '건넨다' : '건넨다 (부족함)', '거절한다'], col, sp.id);
     if (idx === 0 && can) {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, el, josa } from '../core/utils';
-import { artSrc, icon, logoSrc, portraitInner } from './art';
+import { artSrc, gearIcon, icon, logoSrc, portraitInner } from './art';
 import { FEATHER_SVG, gearSvg } from './ornaments';
 import { Sfx } from '../core/audio';
 import { Input } from '../core/input';
@@ -25,7 +25,7 @@ import { ARTS, BOARDS, CRYSTAL_NAME, EFFECT_DESC, PARTS, artsFor, lineTotals } f
 import { MAX_INHERITED, fusionRecipe } from '../data/fusion';
 
 const STAT_KO: Record<string, string> = { hp: 'HP', atk: '공격', mag: '마력', def: '방어', res: '저항', spd: '속도' };
-const costHtml = (c: Partial<Record<Element | 'any', number>>) => Object.entries(c).map(([e, n]) => (e === 'any' ? `아무 결정 ${n}` : `${icon('el', e, ELEMENT_NAME[e as Element])}${n}`)).join(' ');
+const costHtml = (c: Partial<Record<Element | 'any', number>>) => Object.entries(c).map(([e, n]) => (e === 'any' ? `${icon('item', 'crystal')}아무 결정 ${n}` : `${icon('el', e, ELEMENT_NAME[e as Element])}${n}`)).join(' ');
 const needHtml = (c: Partial<Record<Element, number>>) => Object.entries(c).map(([e, n]) => `${ELEMENT_NAME[e as Element]} ${n}`).join(' + ');
 
 /**
@@ -250,7 +250,7 @@ export class Menus {
     this.partyPick = null;
     const p = el('div', 'pause-menu', undefined, this.game.ui.topLayer);
     this.pause = p;
-    p.innerHTML = `<div class="mn-title">Menu</div><div class="mn-money">⚙ <b></b> 기어</div>
+    p.innerHTML = `<div class="mn-title">Menu</div><div class="mn-money">${gearIcon()}<b></b> 기어</div>
       <div class="mn-tabs"></div><div class="mn-subtabs"></div>
       <div class="mn-foot"><button class="mn-btn resume" data-pad-first>계속하기 <span class="resume-key"></span></button><button class="mn-btn small title-btn">타이틀로</button></div>
       <div class="mn-body"></div>`;
@@ -552,7 +552,7 @@ export class Menus {
       const can = st.hasCrystals(p.craft.crystals) && st.money >= p.craft.money;
       const r = el('button', `ws-row${can ? '' : ' off'}`, `<b>${p.name}</b><span class="bd-pips">${Object.entries(p.elem).map(([e, v]) => `<i>${icon('el', e, '')}${v}</i>`).join('')}</span>
         <span class="dim">${p.effect ? EFFECT_DESC[p.effect] : p.stats ? Object.entries(p.stats).map(([k, v]) => `${STAT_KO[k]} +${v}`).join(' ') : ''}</span>
-        <span class="ws-cost">${costHtml(p.craft.crystals)} · ⚙${p.craft.money}</span><span class="bd-n">보유 ${st.parts[p.id] ?? 0}</span>`, list);
+        <span class="ws-cost">${costHtml(p.craft.crystals)} · ${gearIcon()}${p.craft.money}</span><span class="bd-n">보유 ${st.parts[p.id] ?? 0}</span>`, list);
       r.onclick = () => {
         if (!can) { Sfx.play('ui_error'); return; }
         st.spendCrystals(p.craft!.crystals);
@@ -663,7 +663,7 @@ export class Menus {
       const found = Object.entries(sp.affinity).filter(([k]) => b.known.includes(k as Element));
       const aff = found.map(([k, v]) => `<span class="${v! > 1 ? 'weak' : 'resist'}">${icon('el', k)}${ELEMENT_NAME[k as Element]} ${v! > 1 ? '약점' : '내성'}</span>`).join('')
         + (found.length < Object.keys(sp.affinity).length ? `<span class="unk">${found.length ? '그 외 ' : ''}???</span>` : '');
-      detail.innerHTML = `<div class="bs-por" style="--c:${sp.color}">${portraitInner(sp.id, sp.name)}</div>
+      detail.innerHTML = `<div class="bs-por" style="--c:${sp.color}">${portraitInner(sp.id, sp.name, b.recruited ? 'happy' : undefined)}</div>
         <div class="bs-info"><div class="bs-name">${sp.name}<span class="lv">Lv${sp.level}</span></div>
         <div class="bs-tier">${{ weak: '약함 · 필드에서 처치 가능', strong: '강함 · 브레이크만 가능', elite: '정예' }[sp.tier]}</div>
         <div class="bs-stamp${b.recruited ? ' ok' : ''}">${b.recruited ? '영입' : '미영입'}</div>
@@ -697,7 +697,7 @@ export class Menus {
       const card = el('button', `sv-slot${h ? '' : ' empty'}`, h
         ? `<div class="sv-name">${SLOT_NAME[slot]}</div><div class="sv-place">${h.chapter} · ${h.place}</div>
            <div class="sv-party">${partyLine(h)}</div>
-           <div class="sv-meta"><span>⚙ ${h.money}</span><span>플레이 ${formatPlayTime(h.playTime)}</span><span>${formatDate(h.savedAt)}</span></div>`
+           <div class="sv-meta"><span>${gearIcon()}${h.money}</span><span>플레이 ${formatPlayTime(h.playTime)}</span><span>${formatDate(h.savedAt)}</span></div>`
         : `<div class="sv-name">${SLOT_NAME[slot]}</div><div class="sv-place dim">비어 있음</div>`, box);
       if (first) { card.dataset.padFirst = ''; first = false; }
       card.onclick = () => {

@@ -64,7 +64,7 @@ body.navfocus .pause-menu .pad-focus { outline: none; box-shadow: none; }
 .pt-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--ink-1); clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%); }
 .pt-card:hover, body.navfocus .pt-card.pad-focus { transform: translateY(-8px); }
 .pt-card:hover::before, body.navfocus .pt-card.pad-focus::before { background: var(--ink-2); box-shadow: inset 0 0 0 2px var(--gold-hi); }
-.pt-card .pt-por { position: absolute; left: 22px; right: 22px; top: 0; height: 170px; clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%); overflow: hidden; display: grid; place-items: center;
+.pt-card .pt-por { --k: 0.72; --oy: 0.44; position: absolute; left: 22px; right: 22px; top: 0; height: 170px; clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%); overflow: hidden; display: grid; place-items: center;
   background: color-mix(in srgb, var(--c) 45%, var(--ink-0)); font: 900 64px var(--f-cmd); color: var(--bone); }
 .pt-card .pt-info { position: absolute; left: 30px; right: 26px; top: 178px; }
 .pt-name { font: 900 20px var(--f-cmd); color: var(--bone); transform: rotate(-3deg); transform-origin: left; }
@@ -84,7 +84,7 @@ body.navfocus .pause-menu .pad-focus { outline: none; box-shadow: none; }
 .pt-mini::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--ink-1); transform: skewX(-14deg); border-left: 3px solid var(--gold-dk); }
 .pt-mini:hover, body.navfocus .pt-mini.pad-focus { transform: translateX(8px); }
 .pt-mini:hover::before, body.navfocus .pt-mini.pad-focus::before { border-left-color: var(--gold-hi); background: var(--ink-2); }
-.pt-mini .pt-por { flex: none; position: relative; width: 70px; height: 64px; margin-left: -6px; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); overflow: hidden; display: grid; place-items: center;
+.pt-mini .pt-por { --k: 0.8; --oy: 0.46; flex: none; position: relative; width: 70px; height: 64px; margin-left: -6px; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); overflow: hidden; display: grid; place-items: center;
   background: color-mix(in srgb, var(--c) 45%, var(--ink-0)); font: 900 22px var(--f-cmd); }
 .pt-mini .pt-info { flex: 1; min-width: 0; padding: 6px 20px 0 4px; }
 .pt-mini .pt-name { font-size: 15px; }
@@ -110,10 +110,10 @@ body.navfocus .pause-menu .pad-focus { outline: none; box-shadow: none; }
 .bs-row.unseen { color: var(--bone-dim); }
 .bs-row i { margin-left: auto; font: 700 10px var(--f-cmd); font-style: normal; color: var(--gold); }
 .bs-row.sel i { color: var(--ink-2); }
-.bs-chip { position: relative; flex: none; width: 44px; height: 40px; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 40%, var(--ink-0)); font-size: 15px; }
+.bs-chip { --k: 0.82; --oy: 0.47; position: relative; flex: none; width: 44px; height: 40px; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 40%, var(--ink-0)); font-size: 15px; }
 .bs-row.unseen .bs-chip { background: var(--ink-2); }
 .bs-detail { position: relative; display: grid; grid-template-columns: 260px 1fr; gap: 26px; animation: bodyIn 0.18s var(--ease-settle); }
-.bs-por { position: relative; height: 330px; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 45%, var(--ink-0)); font: 900 90px var(--f-cmd); box-shadow: inset 0 0 0 4px var(--gold); }
+.bs-por { --k: 0.76; --oy: 0.45; position: relative; height: 330px; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 45%, var(--ink-0)); font: 900 90px var(--f-cmd); box-shadow: inset 0 0 0 4px var(--gold); }
 .bs-info { position: relative; padding-top: 6px; }
 .bs-name { font: 900 28px var(--f-cmd); transform: rotate(-3deg); transform-origin: left; }
 .bs-tier { margin-top: 4px; font: 700 13px var(--f-cmd); color: var(--bone-dim); }

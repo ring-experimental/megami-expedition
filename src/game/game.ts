@@ -9,6 +9,7 @@ import { getModel, getProp, loadModels, missingModels, MODEL_NAMES, propNames } 
 import { patchObject, uploadFakeLights } from '../fx/fakeLights';
 import { Graphics, QUALITY } from './graphics';
 import { UI } from '../ui/ui';
+import { artSrc } from '../ui/art';
 import { Menus } from '../ui/menus';
 import { padName } from '../ui/glyph';
 import { battleCut } from '../ui/battleCut';
@@ -86,8 +87,9 @@ export class Game {
 
   async init() {
     const loading = this.ui.root.appendChild(document.createElement('div'));
-    loading.className = 'loading';
-    loading.innerHTML = `<div class="ld-title">MEGAMI EXPEDITION</div><div class="ld-bar"><div class="ld-fill"></div></div><div class="ld-text">에테르 압력 충전 중...</div>`;
+    const key = artSrc('ui/key_art');
+    loading.className = key ? 'loading art' : 'loading';
+    loading.innerHTML = `${key ? `<img class="ld-art" src="${key}" alt="">` : ''}<div class="ld-title">MEGAMI EXPEDITION</div><div class="ld-bar"><div class="ld-fill"></div></div><div class="ld-text">에테르 압력 충전 중...</div>`;
     const fill = loading.querySelector('.ld-fill') as HTMLElement;
     await loadModels((d, t) => (fill.style.width = `${(d / t) * 100}%`));
     const missing = missingModels();

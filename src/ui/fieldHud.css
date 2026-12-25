@@ -10,7 +10,7 @@
 .fh-party { display: flex; flex-direction: column; gap: 5px; }
 .fh-card { position: relative; isolation: isolate; display: flex; width: 250px; height: 50px; margin-left: calc(var(--row) * 10px); }
 .fh-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgba(22, 18, 13, 0.92) 60%, rgba(22, 18, 13, 0.6)); transform: skewX(-14deg); border-left: 3px solid var(--gold-dk); }
-.fc-por { flex: none; position: relative; width: 56px; height: 50px; margin-left: -5px; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); overflow: hidden; display: grid; place-items: center;
+.fc-por { --k: 0.82; --oy: 0.47; flex: none; position: relative; width: 56px; height: 50px; margin-left: -5px; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); overflow: hidden; display: grid; place-items: center;
   background: color-mix(in srgb, var(--c) 45%, var(--ink-0)); font: 900 18px var(--f-cmd); color: var(--bone); }
 .fc-info { flex: 1; min-width: 0; padding: 5px 20px 0 2px; }
 .fc-name { display: flex; align-items: baseline; gap: 6px; font: 800 14px var(--f-cmd); color: var(--bone); transform: rotate(-3deg); transform-origin: left; }
