@@ -12,7 +12,8 @@ import sharp from 'sharp';
 
 const [dir, name, ...rest] = process.argv.slice(2);
 /** 이름마다의 면 수: 가까이, 멀리 */
-const SPEC = { kai: [120000, 28000], lyra: [120000, 30000], tick: [64000, 28000], kai_sword: [0, 9000], lyra_staff: [0, 8000] };
+const SPEC = { kai: [120000, 28000], lyra: [120000, 30000], tick: [64000, 28000], bail: [120000, 28000], marta: [120000, 28000], poppy: [110000, 28000], keeper: [110000, 28000], kai_sword: [0, 9000], lyra_staff: [0, 8000],
+  knight: [90000, 22000], carillon: [110000, 30000], beetle: [80000, 20000], wisp: [50000, 14000], moth: [50000, 14000], jelly: [30000, 9000] };
 const opt = (k, d) => (rest.includes('--' + k) ? Number(rest[rest.indexOf('--' + k) + 1]) : SPEC[name]?.[['tris', 'far'].indexOf(k)] ?? d);
 const OUT = 'public/heroes';
 mkdirSync(OUT, { recursive: true });

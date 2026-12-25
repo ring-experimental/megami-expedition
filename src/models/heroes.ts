@@ -1,9 +1,7 @@
 import * as THREE from 'three';
-import { C, Geo } from '../gfx/geo';
 import { heroProp } from '../gfx/heroes';
 import { ease } from '../gfx/util';
 import { Biped, type Pose } from './actor';
-import { Face, hairClumps } from './face';
 import { Hero } from './hero';
 import { SpringChain } from './springs';
 
@@ -153,48 +151,14 @@ export class Lyra extends Hero {
 }
 
 // ───────────────────────── 바일 ─────────────────────────
-export class Bail extends Biped {
+export class Bail extends Hero {
+  protected holdR = false;
   constructor() {
-    super();
-    this.height = 1.72;
-    this.root.scale.setScalar(1.08);
-    this.joints();
-    const J = this.j;
-    const m = this.mat();
-    const coat = '#8d929c';
-    const dk = '#3b3d45';
-    J.hips.add(new Geo().rbox(0.26, 0.13, 0.19, { c: dk }, 0.3).tor(0.135, 0.02, { c: '#26262b', p: [0, 0.055, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.76, 1] }).lathe([[0.14, 0.06], [0.165, -0.1], [0.215, -0.36], [0.225, -0.37], [0.2, -0.36], [0.13, 0]], { c: coat, s: [1, 1, 0.8] }, 24).box(0.03, 0.4, 0.02, { c: dk, p: [0, -0.15, 0.158], r: [-0.12, 0, 0] }).mesh(m));
-    J.spine.add(new Geo().lathe([[0, 0], [0.135, 0], [0.15, 0.1], [0.172, 0.24], [0.165, 0.33], [0.1, 0.4], [0, 0.42]], { c: coat, s: [1, 1, 0.78] }).cyl(0.1, 0.12, 0.1, { c: coat, p: [0, 0.42, -0.005] }, 16, true).box(0.028, 0.3, 0.02, { c: dk, p: [0, 0.18, 0.13] }).ball(0.013, { c: C.steel, m: 1, p: [0.06, 0.24, 0.128] }, 8).ball(0.013, { c: C.steel, m: 1, p: [0.06, 0.15, 0.125] }, 8).ball(0.013, { c: C.steel, m: 1, p: [-0.06, 0.24, 0.128] }, 8).ball(0.013, { c: C.steel, m: 1, p: [-0.06, 0.15, 0.125] }, 8).mesh(m));
-    J.armR.add(new Geo().cap(0.056, 0.13, { c: coat, p: [0, -0.09, 0] }).mesh(m));
-    J.foreR.add(new Geo().cap(0.05, 0.08, { c: coat, p: [0, -0.055, 0] }).ball(0.048, { c: '#26262b', p: [0, -0.17, 0] }, 12).mesh(m));
-    // 정숙 침 사출 건틀릿
-    J.armL.add(new Geo().ball(0.09, { c: C.iron, m: 0.7 }, 14).cap(0.066, 0.12, { c: C.iron, m: 0.7, p: [0, -0.09, 0] }).tor(0.07, 0.012, { c: C.steel, m: 1, p: [0, -0.14, 0], r: [Math.PI / 2, 0, 0] }).mesh(m));
-    const gt = new Geo().cyl(0.075, 0.09, 0.2, { c: C.iron, m: 0.7, p: [0, -0.09, 0] }, 12).cyl(0.03, 0.03, 0.26, { c: C.ironDk, m: 0.6, p: [0.07, -0.1, 0] }, 10).ball(0.062, { c: C.ironDk, m: 0.6, p: [0, -0.21, 0] }, 12);
-    for (let i = 0; i < 4; i++) gt.cyl(0.004, 0.009, 0.32, { c: '#0e0d10', p: [0.05 + (i % 2) * 0.03, -0.14, -0.04 + i * 0.025], r: [0.08 * (i - 1.5), 0, 0.12] }, 6);
-    J.foreL.add(gt.mesh(m));
-    for (const [l, s] of [[J.legR, J.shinR], [J.legL, J.shinL]] as const) {
-      l.add(new Geo().cap(0.064, 0.14, { c: dk, p: [0, -0.1, 0] }).mesh(m));
-      s.add(new Geo().cyl(0.064, 0.056, 0.18, { c: '#1e1d22', p: [0, -0.1, 0] }, 12).rbox(0.1, 0.07, 0.19, { c: '#1e1d22', p: [0, -0.228, 0.03] }, 0.35).mesh(m));
-    }
-    const R = 0.215;
-    const cen = new THREE.Group();
-    cen.position.y = 0.21;
-    J.head.add(cen);
-    const hair = '#c9ccd8';
-    cen.add(new Geo().ball(R, { c: '#eec7a8', s: [0.96, 1, 0.96], h: 0.35 }, 28).cyl(0.06, 0.07, 0.08, { c: '#eec7a8', p: [0, -0.21, -0.01] }, 12).mesh(m));
-    this.faceD = new Face(R, { iris: ['#3d4258', '#9aa3c0'], brow: '#8d90a4', skinLine: '#b8866a', stern: true });
-    cen.add(this.faceD.mesh);
-    const hg = new Geo().add(new THREE.SphereGeometry(R * 1.04, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), { c: hair, p: [0, 0.008, -0.016], r: [-0.5, 0, 0] });
-    hairClumps(hg, R * 1.02, [
-      { a: 0.15, n: 6, from: 0, to: 360, len: 0.15, w: 0.055, out: 0.3, jit: 0.4 },
-      { a: 0.55, n: 10, from: 0, to: 360, len: 0.16, w: 0.058, out: 0.24, jit: 0.25 },
-      { a: 1.0, n: 9, from: 66, to: 294, len: 0.14, w: 0.055, out: 0.14, jit: 0.15 },
-      { a: 1.5, n: 8, from: 88, to: 272, len: 0.12, w: 0.05, out: 0.08 },
-      { a: 0.9, n: 6, from: -48, to: 44, len: 0.15, w: 0.044, out: 0.24, bend: -0.25, g: 0.18, sweep: 0.5 },
-    ], hair, undefined, 9);
-    cen.add(hg.mesh(m));
+    super('bail');
     this.rest = { arz: -0.1, alz: 0.16, er: -0.15, el: -0.2 };
     commonClips(this, this.rest);
-    Object.assign(this.clips, { aim: { dur: 0.7, keys: [[0, this.rest], [0.5, { alx: -1.55, alz: 0.05, el: -0.05, sy: -0.35, hy: 0.2, arz: -0.2 }, ease.out], [0.7, { alx: -1.55, alz: 0.05, el: -0.05, sy: -0.35, hy: 0.2, arz: -0.2 }]] } });
+    // 쇠팔의 침을 겨눈다
+    const AIM: Pose = { alx: -1.55, alz: 0.05, el: -0.05, sy: -0.35, hy: 0.2, arz: -0.2 };
+    Object.assign(this.clips, { aim: { dur: 0.7, keys: [[0, this.rest], [0.5, AIM, ease.out], [0.7, AIM]] } });
   }
 }

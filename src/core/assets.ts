@@ -31,7 +31,7 @@ const ACTORS: Partial<Record<ModelName, { make: () => Actor; scale: number }>> =
   wisp: { make: () => new Wisp(), scale: 1.05 },
   prism_moth: { make: () => new Moth(), scale: 0.95 },
   grand_carillon: { make: () => new Carillon(), scale: 0.95 },
-  npc_bail: { make: () => new Bail(), scale: 1 },
+  npc_bail: { make: () => new Bail(), scale: 1.09 },
 };
 /** The first version's GLBs that have no new counterpart yet, repainted in ink on load (gfx/convert.ts). */
 const KEPT = ['golem', 'bellows_toad', 'strongbox_tortoise', 'npc_marta', 'npc_poppy', 'npc_shopkeeper', 'props', 'props2'] as const;

@@ -68,7 +68,7 @@ class Sheet(Ref):
             x0, x1 = box_
             if flip: x0, x1 = s.w - x1, s.w - x0
             s.a[:, :x0] = 0.85; s.a[:, x1:] = 0.85
-        s.h_, s.s_, s.v_ = hsv(s.a); s.m = {}
+        s.h_, s.s_, s.v_ = hsv(s.a); s.m = {}; s.off = {}
         s.dir = A([math.sin(s.yaw), 0.0, math.cos(s.yaw)])
     def mask(s, cls, close=6, cut=4):
         k = (cls, close, cut)
@@ -77,8 +77,15 @@ class Sheet(Ref):
             m = ero(m, 1); m = dil(m, 1)
             m = ero(dil(m, close), close) if close else m
             m = ero(m, cut) if cut else m
+            if cls in s.off: m = m & ~s.off[cls]
             s.m[k] = blur(m, 2)
         return s.m[k]
+    def cover(s, cls, *polys):
+        """재질 cls에 그림을 옮기지 않을 자리: 모델 좌표(보는 방향의 가로, 높이)의 다각형들. 도면에서만 팔에 가린 옷 따위"""
+        X, Y = np.meshgrid(np.arange(s.w) + .5, np.arange(s.h) + .5); off = s.off.setdefault(cls, np.zeros((s.h, s.w), bool))
+        for p in polys:
+            q = A(p, float); w = q[:, :1] * A((math.cos(s.yaw), 0, -math.sin(s.yaw))) + q[:, 1:] * A((0, 1.0, 0)); x, y = s.px(w); x0, x1, y0, y1 = int(max(x.min(), 0)), int(min(x.max() + 1, s.w)), int(max(y.min(), 0)), int(min(y.max() + 1, s.h)); sub = np.stack([X[y0:y1, x0:x1].ravel(), Y[y0:y1, x0:x1].ravel()], 1); off[y0:y1, x0:x1] |= inside(sub, np.stack([x, y], 1)).reshape(y1 - y0, x1 - x0)
+        s.m = {}; return s
     def see(s, V, T, own, step=2):
         """모델을 이 방향에서 본 깊이. 가려진 곳에는 그림을 옮기지 않는다"""
         x, y = s.px(V); P = np.stack([x, y], 1)[T] / step; z = (V @ s.dir)[T]

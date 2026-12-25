@@ -1,13 +1,13 @@
 /**
  * 설정화에서 인물 모델을 다시 만든다: Blender로 빚고 칠한 뒤(build.py) GLB로 묶는다(pack.mjs).
  *   npm run heroes                   전부
- *   npm run heroes -- tick           이름을 적은 것만 (kai kai_sword lyra lyra_staff tick)
+ *   npm run heroes -- tick           이름을 적은 것만 (아래 ALL)
  * Blender 5.2가 필요하다. 기본 자리에 없으면 환경 변수 BLENDER에 실행 파일의 경로를 넣는다.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 
-const ALL = ['kai', 'kai_sword', 'lyra', 'lyra_staff', 'tick'];
+const ALL = ['kai', 'kai_sword', 'lyra', 'lyra_staff', 'tick', 'bail', 'marta', 'poppy', 'keeper', 'knight', 'carillon', 'beetle', 'wisp', 'moth', 'jelly'];
 const names = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 for (const n of names) if (!ALL.includes(n)) throw new Error(`모르는 이름입니다: ${n} (${ALL.join(', ')})`);
 const OUT = 'node_modules/.cache/heroes';

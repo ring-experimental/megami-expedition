@@ -50,12 +50,13 @@ def along_chain(v, P, names, root=None, blend=0.5):
     return w
 
 def merge(parts, rig, size, extra=()):
-    """모든 조각(거울 짝 포함)을 한 덩어리의 정점 배열로 만든다. rig가 None이면 뼈대 없는 물건.
+    """모든 조각(거울 짝 포함)을 한 덩어리의 정점 배열로 만든다. rig가 None이면 뼈대 없는 물건. (조각, 0·1)을 주면 원본·짝 가운데 하나만 담는다.
     m_이름은 표정 변형(자리의 차이), lock은 면을 줄일 때 붙들어 둘 정점"""
-    out = dict(pos=[], nrm=[], uv=[], on=[], j=[], w=[], idx=[]); o = 0
+    out = dict(pos=[], nrm=[], uv=[], on=[], j=[], w=[], idx=[]); o = 0; only = {id(p[0]): p[1] for p in parts if isinstance(p, tuple)}; parts = [p[0] if isinstance(p, tuple) else p for p in parts]
     B = {n: i for i, n in enumerate(rig.names)} if rig else {}; K = sorted({k for p in parts for k in p.mesh.morph}); lk = any('lock' in p.mesh.attr for p in parts)
     for p in parts:
         for q in ([p.mesh, p.mesh.mirror()] if p.mirror else [p.mesh]):
+            if id(p) in only and only[id(p)] != (q is not p.mesh): continue
             u = p.uvp if q is p.mesh else None
             if u is None:
                 k = p.mesh.uv; p.mesh.uv = p.uvp; q = p.mesh.mirror(); p.mesh.uv = k; u = q.uv

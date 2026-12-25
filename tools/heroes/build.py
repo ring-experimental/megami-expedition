@@ -1,5 +1,5 @@
 """설정화(art-src/ref)를 도면 삼아 인물 모델을 빚고, 펼치고, 굽고, 칠하고, 뼈대에 묶는다. Blender 5.2에서 돌린다.
-  blender -b --factory-startup -P tools/heroes/build.py -- <중간 폴더> kai kai_sword lyra lyra_staff tick
+  blender -b --factory-startup -P tools/heroes/build.py -- <중간 폴더> kai kai_sword lyra …
 결과는 정점 배열(.json/.bin)과 그림(.png)이고, 게임용 GLB로 묶는 일은 pack.mjs가 한다. 둘을 잇는 명령이 `npm run heroes`다."""
 import importlib, os, sys, time
 sys.dont_write_bytecode = True
@@ -49,12 +49,14 @@ def figure(name, dist, scarf=()):
     if 'face' in gr: save(OUT + name + '_face.png', M.faces().img[::-1])
 
 
-def prop(name, mod, parts, sheets, painter):
-    """뼈대 없는 물건. 따로 도는 조각(NODES)은 제 축에 맞춰 나눠 담는다"""
-    M = importlib.import_module(mod); reset(); P = getattr(M, parts)(); at = Atlas(P, 1024); ao = bake_ao(at, 1024, .10, 48); sh = getattr(M, sheets)(); look(at, [], sh)
-    pt = getattr(M, painter)(at, ao, sh); pt.run(); images(name, at, pt)
+def prop(name, mod, parts='parts', sheets='sheets', painter=None, size=1024, dist=.10):
+    """뼈대 없는 물건. 따로 도는 조각(NODES)은 제 축에 맞춰 나눠 담는다. mirror 조각의 짝은 이름 끝의 L을 R로 바꾼 조각에 담는다"""
+    M = importlib.import_module(mod); reset(); P = getattr(M, parts)(); at = Atlas(P, size); ext = [p.mesh.mirror() for p in P if p.mirror]; ao = bake_ao(at, size, dist, 48, ext); sh = getattr(M, sheets)(); look(at, ext, sh)
+    pt = getattr(M, painter or mod.capitalize())(at, ao, sh); pt.run(); images(name, at, pt)
     gr, nd, ms = {}, getattr(M, 'NODES', {}), {}
-    for p in P: gr.setdefault(getattr(p, 'node', name), []).append(p)
+    for p in P:
+        k = getattr(p, 'node', name)
+        for s in (0, 1) if p.mirror else (0,): gr.setdefault(k[:-1] + 'R' if s and k[-1] == 'L' and k in nd else k, []).append((p, s))
     for k, ps in gr.items():
         m = ms[k] = rig.merge(ps, None, at.size)
         if k in nd: c, R = nd[k]; m['pos'] = (m['pos'] - c) @ R; m['nrm'] = m['nrm'] @ R; m['on'] = np.c_[m['on'][:, :3] @ R, m['on'][:, 3]]
@@ -62,7 +64,10 @@ def prop(name, mod, parts, sheets, painter):
 
 
 JOBS = {
-    'kai': lambda: figure('kai', .14), 'lyra': lambda: figure('lyra', .14), 'tick': lambda: figure('tick', .10, importlib.import_module('tick').SCARF),
-    'kai_sword': lambda: prop('kai_sword', 'kai', 'sword_parts', 'sword_sheets', 'Sword'), 'lyra_staff': lambda: prop('lyra_staff', 'lyra_staff', 'parts', 'sheets', 'Staff'),
+    'kai': lambda: figure('kai', .14), 'lyra': lambda: figure('lyra', .14), 'tick': lambda: figure('tick', .10, importlib.import_module('tick').SCARF), 'bail': lambda: figure('bail', .14),
+    'marta': lambda: figure('marta', .14), 'poppy': lambda: figure('poppy', .12), 'keeper': lambda: figure('keeper', .14),
+    'kai_sword': lambda: prop('kai_sword', 'kai', 'sword_parts', 'sword_sheets', 'Sword'), 'lyra_staff': lambda: prop('lyra_staff', 'lyra_staff', painter='Staff'),
+    'knight': lambda: prop('knight', 'knight', size=2048, dist=.12), 'carillon': lambda: prop('carillon', 'carillon', size=2048, dist=.30), 'beetle': lambda: prop('beetle', 'beetle', size=2048, dist=.12),
+    'wisp': lambda: prop('wisp', 'wisp', size=1024, dist=.10), 'moth': lambda: prop('moth', 'moth', size=1024, dist=.10), 'jelly': lambda: prop('jelly', 'jelly', size=1024, dist=.10),
 }
 for n in NAMES: t = time.time(); JOBS[n](); print('[인물] %s %.0f초' % (n, time.time() - t), flush=True)
