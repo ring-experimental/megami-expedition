@@ -12,13 +12,14 @@ const OUT = path.resolve('public/art');
 /** 원화 이름 → public/art 안의 자리. 여기 없는 것은 앞글자로 정한다 */
 const NAME = { cut_kai: 'portraits/cutin_kai', cut_lyra: 'portraits/cutin_lyra', ui_band: 'ui/ink_band', ui_splat: 'ui/ink_splat', ui_feather: 'ui/feather', key_art: 'ui/key_art' };
 /** 원화를 그릴 때 부르던 기령의 이름 → 게임의 id */
-const KIND = { jelly: 'slime', moth: 'prism_moth', carillon: 'grand_carillon' };
+const KIND = { jelly: 'slime', moth: 'prism_moth', carillon: 'grand_carillon', toad: 'bellows_toad', tortoise: 'strongbox_tortoise' };
 const PHYS = ['phys', 'fire', 'frost', 'volt', 'aether'];
 function place(n) {
   if (NAME[n]) return NAME[n];
   const [a, ...r] = n.split('_'), rest = r.join('_');
   if (a === 'ic') return `icons/${PHYS.includes(rest) ? 'el' : 'cmd'}_${rest}`;
   if (a === 'it') return `icons/item_${rest}`;
+  if (a === 'st') return `icons/${n}`;
   if (a === 'still') return `stills/${rest}`;
   if (['sky', 'tex', 'dec'].includes(a)) return `scene/${n}`;
   return `portraits/${[KIND[a] ?? a, ...r].join('_')}`;
@@ -156,15 +157,20 @@ function bounds({ o, w, h }, x0 = 0, y0 = 0, x1 = w, y1 = h, min = 60) {
       }
   return { l, t, w: r - l + 1, h: b - t + 1 };
 }
+/** 오른쪽 아래 구석에 찍힌 Gemini 표식(✦)을 지운다. 그림은 그 자리까지 오지 않아야 한다 */
+function unmark(im) {
+  for (let y = Math.round(im.h * 0.87); y < im.h; y++) for (let x = Math.round(im.w * 0.93); x < im.w; x++) im.o[(y * im.w + x) * 4 + 3] = 0;
+  return im;
+}
 const SHEET = { kernel: 'lanczos3' };
-/** 3×2 아이콘 판을 여섯 장으로 나눈다. 칸마다 그림을 찾아 가운데에 맞춘다 */
-async function sheet(n, names, f, size = 160) {
+/** 아이콘 판을 칸마다 한 장으로 나눈다. 칸 안에서 그림을 찾아 가운데에 맞춘다 */
+async function sheet(n, names, f, cols = 3, size = 160) {
   const im = await f(src(n));
-  const cw = im.w / 3, ch = im.h / 2;
+  const cw = im.w / cols, ch = im.h / 2;
   await Promise.all(
     names.map(async (id, i) => {
       if (!id) return;
-      const x = Math.round((i % 3) * cw), y = Math.round(Math.floor(i / 3) * ch);
+      const x = Math.round((i % cols) * cw), y = Math.round(Math.floor(i / cols) * ch);
       const b = bounds(im, x, y, Math.min(im.w, Math.round(x + cw)), Math.min(im.h, Math.round(y + ch)));
       const S = Math.max(b.w, b.h), pad = Math.round(S * 0.03);
       const one = await rgba(im.o, im.w, im.h).extract({ left: b.l, top: b.t, width: b.w, height: b.h })
@@ -258,7 +264,8 @@ async function belfry() {
   await save(sharp(await sharp(floor).composite(over).png().toBuffer()).composite([{ input: mask, blend: 'dest-in' }]), 'dec_belfry', 88);
 }
 
-const PORTRAITS = ['kai', 'kai_serious', 'lyra', 'lyra_worried', 'bail', 'marta', ...['cograt', 'jelly', 'wisp', 'beetle', 'moth', 'knight', 'carillon'].flatMap((m) => [m, m + '_happy', m + '_angry'])];
+const PORTRAITS = ['kai', 'kai_serious', 'lyra', 'lyra_worried', 'bail', 'marta', 'poppy', 'shopkeeper', 'pippe', 'verdi', 'system',
+  ...['cograt', 'jelly', 'wisp', 'beetle', 'moth', 'knight', 'carillon', 'golem', 'toad', 'tortoise'].flatMap((m) => [m, m + '_happy', m + '_angry'])];
 const jobs = [];
 for (const n of PORTRAITS) if (has(n)) jobs.push(crop(n, 0.066, 0, 0.868, 0.868, 600));
 if (has('cut_kai')) jobs.push(crop('cut_kai', 0.06, 0, 0.8, 0.8, 1200));
@@ -282,6 +289,7 @@ if (has('ui_splat')) jobs.push(splat('ui_splat', 516, 512, 800));
 if (has('ui_icons_cmd')) jobs.push(sheet('ui_icons_cmd', ['ic_attack', 'ic_skill', 'ic_talk', 'ic_item', 'ic_flee', 'ic_link'], (im) => lumAlpha(im, 40, 190)));
 if (has('ui_icons_el')) jobs.push(sheet('ui_icons_el', ['ic_phys', 'ic_fire', 'ic_frost', 'ic_volt', 'ic_aether', ''], (im) => keyBlack(im, 16, 74, true)));
 if (has('ui_icons_item')) jobs.push(sheet('ui_icons_item', ['it_tonic', 'it_hi_tonic', 'it_capsule', 'it_heart', 'it_crystal', 'it_gears'], (im) => keyBlack(im, 16, 74, true)));
+if (has('ui_icons_st')) jobs.push(sheet('ui_icons_st', ['atkUp', 'defUp', 'haste', 'guard', 'burn', 'atkDown', 'enraged', 'overheat'].map((id) => 'st_' + id), async (im) => unmark(await keyBlack(im, 16, 74, true)), 4));
 const made = (await Promise.all(jobs)).length;
 const files = fs.readdirSync(OUT, { recursive: true }).filter((f) => f.endsWith('.webp'));
 console.log(`원화 ${made}장 처리, webp ${files.length}개, ${(files.reduce((s, f) => s + fs.statSync(path.join(OUT, f)).size, 0) / 1e6).toFixed(1)}MB`);

@@ -25,10 +25,14 @@ export type Expression = 'happy' | 'angry' | 'serious' | 'worried';
  */
 const FACE: Record<string, [x: number, y: number, zoom: number]> = {
   kai: [0.53, 0.4, 2.3], lyra: [0.57, 0.44, 2.2], bail: [0.46, 0.35, 2.4], marta: [0.57, 0.4, 2.3],
+  poppy: [0.57, 0.46, 1.9], shopkeeper: [0.55, 0.37, 2.3], verdi: [0.5, 0.55, 1.35], system: [0.5, 0.52, 1.2],
+  pippe: [0.57, 0.43, 1.8], // a little above her eyes: the fan of pipes stays in view
   cograt: [0.6, 0.5, 1.7], slime: [0.53, 0.56, 1.35], wisp: [0.5, 0.62, 1.35], beetle: [0.62, 0.42, 1.6],
   knight: [0.52, 0.44, 1.9], prism_moth: [0.62, 0.42, 1.6], grand_carillon: [0.55, 0.62, 1.35],
+  // small heads: between the head and what the creature is known by (furnace, dial)
+  golem: [0.64, 0.43, 1.8], bellows_toad: [0.65, 0.46, 1.6], strongbox_tortoise: [0.72, 0.53, 2],
   // pictures whose pose moves the face
-  beetle_angry: [0.62, 0.61, 1.6], grand_carillon_angry: [0.56, 0.7, 1.35],
+  beetle_angry: [0.62, 0.61, 1.6], grand_carillon_angry: [0.56, 0.7, 1.35], strongbox_tortoise_angry: [0.74, 0.58, 2],
 };
 
 /** Portrait content for a frame: art/portraits/<id>[_expr] or the name's first letter. */
@@ -40,8 +44,8 @@ export function portraitInner(id: string, name: string, expr?: Expression) {
 }
 
 /**
- * Picture of the cut-in band: Kai and Lyra have one drawn for it (eyes across the band), ink
- * portraits use their angry face, and the rest keep the transparent bust art/portraits/cutin_<id>.
+ * Picture of the cut-in band: Kai and Lyra have one drawn for it (eyes across the band) and ink
+ * portraits use their angry face. Without a FACE entry it is the transparent bust art/portraits/cutin_<id>.
  */
 export function cutinInner(id: string, name: string) {
   const own = find(`art/portraits/cutin_${id}`);
