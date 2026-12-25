@@ -5,7 +5,7 @@ import { el } from '../core/utils';
 import { ELEMENT_NAME, STATUS_INFO, type Element } from '../data/types';
 import { State } from '../game/state';
 import type { UI } from '../ui/ui';
-import { artSrc, cutinInner, gearIcon, icon, portraitInner, type Expression } from '../ui/art';
+import { artSrc, cssUrl, cutinInner, gearIcon, icon, portraitInner, type Expression } from '../ui/art';
 import { gearSvg } from '../ui/ornaments';
 import { Backlog } from '../ui/backlog';
 import { bindInput, pb } from '../ui/glyph';
@@ -149,7 +149,7 @@ export class BattleUI {
     // textures used from CSS (ink blots behind moment words, ink grain on panels)
     for (const [file, cls] of [['ui/ink_splat', 'art-ink-splat'], ['ui/ink_texture', 'art-ink-tex']]) {
       const src = artSrc(file);
-      if (src) { ui.root.classList.add(cls); ui.root.style.setProperty('--' + cls, `url("${src}")`); }
+      if (src) { ui.root.classList.add(cls); ui.root.style.setProperty('--' + cls, cssUrl(src)); }
     }
     // world layer: timing rings are placed with placeAt, which expects unzoomed screen pixels
     this.ringLayer = el('div', 'ring-layer', undefined, ui.layer);

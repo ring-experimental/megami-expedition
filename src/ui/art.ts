@@ -74,3 +74,9 @@ export function logoSrc() {
 export function artSrc(path: string) {
   return find('art/' + path);
 }
+
+/**
+ * An art file as a CSS custom property's value. It has to be absolute: a stylesheet that uses the
+ * property looks for a relative path next to itself, which in a build is assets/ (404).
+ */
+export const cssUrl = (src: string) => `url("${new URL(src, document.baseURI).href}")`;

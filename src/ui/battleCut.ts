@@ -1,7 +1,7 @@
 import { el } from '../core/utils';
 import { Sfx } from '../core/audio';
 import { Input } from '../core/input';
-import { artSrc } from './art';
+import { artSrc, cssUrl } from './art';
 import './battleCut.css';
 
 export type CutKind = 'advantage' | 'ambush' | 'neutral';
@@ -76,7 +76,7 @@ export async function battleCut(parent: HTMLElement, shot: HTMLCanvasElement, fo
   }
   const src = artSrc('ui/ink_splat');
   const splat = el('div', 'bc-splat' + (src ? ' art' : ''), undefined, root);
-  if (src) splat.style.setProperty('--splat', `url("${src}")`);
+  if (src) splat.style.setProperty('--splat', cssUrl(src));
   splat.style.left = `${px}px`;
   splat.style.top = `${py}px`;
   await wait(0.1);
