@@ -25,6 +25,8 @@ export abstract class Actor {
   light?: { c: string; r: number; k: number; p: THREE.Vector3 };
   /** 증기가 새는 자리 (fx/effects.ts의 SteamVent) */
   vent?: THREE.Object3D;
+  /** 쏘는 것이 떠나는 자리. 없으면 몸 한가운데 */
+  muzzle?: THREE.Object3D;
   protected flashK = 0;
   /** 이제 쓸 기술을 미리 듣고 몸짓을 고른다 (모양만 달라지고 때리는 순간은 같다) */
   aim?(m: { id: string; kind: string; hits: number[]; allTargets?: boolean }): void;

@@ -127,7 +127,7 @@ export class ActorAnim implements Anim {
 
   constructor(public model: THREE.Object3D, public actor: Actor) {
     this.tracks = actor instanceof Kai ? KAI : actor instanceof Lyra ? LYRA : actor instanceof Biped ? (actor.clips.windup ? KNIGHT : common) : BEAST;
-    this.nodes = { steam_point: actor.vent, weapon: actor instanceof Biped ? actor.j.weapon : undefined, staff_tip: actor instanceof Lyra ? actor.crystal : undefined, flame: actor.light && !(actor instanceof Carillon) ? actor.body : undefined };
+    this.nodes = { steam_point: actor.vent, weapon: actor instanceof Biped ? actor.j.weapon : undefined, staff_tip: actor instanceof Lyra ? actor.crystal : actor.muzzle, flame: actor.light && !(actor instanceof Carillon) ? actor.body : undefined };
   }
   get action(): object | null {
     return this.now;

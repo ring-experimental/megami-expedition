@@ -49,6 +49,7 @@ export class Golem extends Hero {
   private twist: Record<'L' | 'R', THREE.Quaternion>;
   hushed = false;
   vent = new THREE.Object3D();
+  muzzle: THREE.Object3D;
   /** 화로 바로 앞. 빛은 여기서 난다 */
   private door = new THREE.Object3D();
   light = { c: '#ff8a3c', r: 7, k: 1, p: new THREE.Vector3(0, -99, 0) };
@@ -66,6 +67,7 @@ export class Golem extends Hero {
     this.vent.position.set(0.166, 1.145, -0.352);
     this.door.position.set(0, 0.385, 0.62);
     J.spine.add(this.vent, this.door);
+    this.muzzle = this.door;
     this.rest = { sx: 0.03, arx: 0.02, arz: -0.18, er: -0.32, alx: 0.02, alz: 0.18, el: -0.32, lrx: -0.12, kr: 0.24, llx: -0.12, kl: 0.24, lrz: -0.07, llz: 0.07 };
     this.ready = GR;
     Object.assign(this.clips, {

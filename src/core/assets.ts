@@ -12,6 +12,7 @@ import { Beetle, Carillon, CogRat, Jelly, Knight, Moth, Wisp } from '../models/c
 import { Golem } from '../models/golem';
 import { Bail, KEEPER, Kai, Lyra, MARTA, POPPY, Villager } from '../models/heroes';
 import { PROP_NAMES, hasProp, makeProp } from '../models/props';
+import { Toad } from '../models/toad';
 import { Tortoise } from '../models/tortoise';
 
 /** Everything that stands in a scene as a unit or an NPC. */
@@ -33,6 +34,7 @@ const ACTORS: Partial<Record<ModelName, { make: () => Actor; scale: number }>> =
   beetle: { make: () => new Beetle(), scale: 0.78 },
   wisp: { make: () => new Wisp(), scale: 1.05 },
   prism_moth: { make: () => new Moth(), scale: 0.95 },
+  bellows_toad: { make: () => new Toad(), scale: 1 },
   strongbox_tortoise: { make: () => new Tortoise(), scale: 1 },
   golem: { make: () => new Golem(), scale: 1 },
   grand_carillon: { make: () => new Carillon(), scale: 0.95 },
@@ -42,7 +44,7 @@ const ACTORS: Partial<Record<ModelName, { make: () => Actor; scale: number }>> =
   npc_shopkeeper: { make: () => new Villager('keeper', KEEPER), scale: 1.24 },
 };
 /** The first version's GLBs that have no new counterpart yet, repainted in ink on load (gfx/convert.ts). */
-const KEPT = ['bellows_toad', 'props', 'props2'] as const;
+const KEPT = ['props', 'props2'] as const;
 const kept = new Map<string, THREE.Object3D>();
 
 /** Worn brass and iron over the repainted GLBs; `see` props open up when they hide the player. */

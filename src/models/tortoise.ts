@@ -36,6 +36,7 @@ export class Tortoise extends Creature {
     this.mats.push(P.mat);
     this.neck = N.head.position.clone();
     this.face = N.dial.quaternion.clone();
+    this.muzzle = N.dial;
     N.jaw.position.sub(N.head.position);
     N.head.add(N.jaw);
     this.body.add(N.tortoise, N.dial, N.head, N.tail);

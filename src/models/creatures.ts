@@ -296,6 +296,7 @@ export class Jelly extends Creature {
   /** 거품: 방위, 가운데에서 떨어진 정도, 빠르기, 크기, 오른 정도 */
   private bubbles = Array.from({ length: BUBBLES }, (_, i) => ({ a: i * 2.4, r: 0.1 + ((i * 7) % 5) * 0.045, v: 0.11 + (i % 4) * 0.028, s: 0.0105 + ((i * 5) % 4) * 0.0045, y: (i * 0.37) % 1 }));
   vent = new THREE.Object3D();
+  muzzle = this.vent;
   constructor() {
     super();
     this.height = 1.05;
