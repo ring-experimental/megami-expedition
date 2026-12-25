@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { C, Geo } from '../gfx/geo';
 import { Detail, heroMat, heroModel, heroProp } from '../gfx/heroes';
-import { G, NOISE, glassMat, glowMat, type InkMat } from '../gfx/ink';
+import { flameMat, sootGlass } from '../gfx/flame';
+import { G, glassMat, glowMat, type InkMat } from '../gfx/ink';
 import { artTex } from '../gfx/sky';
 import { clamp, damp, ease, lerp } from '../gfx/util';
 import { Actor, type Pose } from './actor';
@@ -392,7 +393,10 @@ export class Wisp extends Creature {
   private rings: THREE.Object3D[] = [];
   private wings: THREE.Group[] = [];
   private flame: THREE.Mesh;
-  private flameMat: THREE.ShaderMaterial;
+  private fire = flameMat();
+  private glass: THREE.ShaderMaterial[] = [];
+  private brass: InkMat;
+  private detail = new Detail(this.root, 1.15);
   light = { c: '#ff9a3a', r: 5, k: 0.9, p: new THREE.Vector3(0, -99, 0) };
   constructor() {
     super();
@@ -401,72 +405,61 @@ export class Wisp extends Creature {
     this.hover = 0.75;
     this.hopA = 0.08;
     this.hopF = 3;
-    const m = this.mat({ dens: 13 });
-    const g = new Geo();
-    // 육각 등롱
-    g.cyl(0.24, 0.17, 0.05, { c: C.brass, m: 1, p: [0, 0.12, 0] }, 6).cyl(0.17, 0.06, 0.1, { c: C.brassDk, m: 1, p: [0, 0.045, 0] }, 6).ball(0.045, { c: C.brassHi, m: 1, p: [0, -0.02, 0] }, 10)
-      .cyl(0.29, 0.3, 0.045, { c: C.brass, m: 1, p: [0, 0.58, 0] }, 6).cyl(0.1, 0.28, 0.13, { c: C.brass, m: 1, p: [0, 0.665, 0] }, 6).cyl(0.085, 0.085, 0.07, { c: C.brassDk, m: 1, p: [0, 0.76, 0] }, 10).dome(0.09, 0.5, { c: C.brassHi, m: 1, p: [0, 0.795, 0] }).tor(0.055, 0.013, { c: C.brassHi, m: 1, p: [0, 0.93, 0] }, Math.PI * 2, 18);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + Math.PI / 6 * 0;
-      const x = Math.sin(a), z = Math.cos(a);
-      g.tube([[x * 0.225, 0.13, z * 0.225], [x * 0.262, 0.35, z * 0.262], [x * 0.285, 0.57, z * 0.285]], 0.018, { c: C.brassHi, m: 1 }, 6);
-    }
-    this.body.add(g.mesh(m));
-    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.215, 0.43, 6, 1, true), glassMat('#ffcf86', { alpha: 0.12, glow: 0.35, rim: '#ffe6b0' }));
-    glass.position.y = 0.355;
-    glass.renderOrder = 4;
-    this.body.add(glass);
-    this.flameMat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-      uniforms: { uTime: G.uTime, uMad: { value: 0 }, uK: { value: 1 } },
-      vertexShader: `varying vec2 vU; void main(){ vU=uv; vec4 mv=modelViewMatrix*vec4(0.,position.y,0.,1.); mv.x+=position.x; gl_Position=projectionMatrix*mv; }`,
-      fragmentShader: `varying vec2 vU; uniform float uTime,uMad,uK; ${NOISE}
-        void main(){ vec2 q=vec2((vU.x-.5)*2.,vU.y); float n=vnoise(vec2(q.x*3.,q.y*4.-uTime*5.))*.5+vnoise(vec2(q.x*7.,q.y*8.-uTime*8.))*.25;
-          float w=.62*pow(1.-q.y,.75)*smoothstep(-.02,.22,q.y); float d=abs(q.x+(n-.38)*.55*q.y)/max(w,.01);
-          float a=smoothstep(1.,.75,d); float core=smoothstep(.62,.3,d+q.y*.5);
-          vec3 c=mix(mix(vec3(1.,.36,.06),vec3(1.,.12,.05),uMad),vec3(1.,.86,.42),core)*(1.5+core);
-          float ex=.13; vec2 e=vec2(abs(q.x)-.19,(q.y-.3)*1.5); float eye=smoothstep(ex,ex*.72,length(e*vec2(1.2,1.))); c=mix(c,vec3(.06,.02,.0),eye*a*.95);
-          a*=uK; if(a<.02) discard; gl_FragColor=vec4(c*a,a); }`,
-    });
-    this.flame = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.5), this.flameMat);
-    this.flame.position.y = 0.37;
-    this.flame.renderOrder = 5;
-    this.body.add(this.flame);
-    for (let i = 0; i < 2; i++) {
-      const r = new Geo().tor(0.5, 0.012, { c: C.brassHi, m: 1 }, Math.PI * 2, 44).ball(0.035, { c: C.copper, m: 1, p: [0.5, 0, 0] }, 10).gear(0.05, 8, 0.02, { c: C.brass, m: 1, p: [-0.5, 0, 0] }).mesh(m);
+    // 육각 등롱과 구리 깃 날개. 앞이 유리면이고, 고리는 하나를 둘로 쓴다
+    const P = heroProp('wisp'), N = P.nodes;
+    this.brass = P.mat;
+    this.mats.push(P.mat);
+    this.body.add(N.wisp, N.wingR, N.wingL);
+    this.wings.push(N.wingR, N.wingL);
+    for (const r of [N.ring, N.ring.clone()]) {
       const h = new THREE.Group();
+      r.position.set(0, 0, 0);
       h.position.y = 0.36;
       h.add(r);
       this.body.add(h);
       this.rings.push(h);
     }
-    for (const s of [-1, 1]) {
-      const w = new THREE.Group();
-      w.position.set(s * 0.29, 0.4, -0.04);
-      const wg = new Geo();
-      for (let i = 0; i < 4; i++) wg.poly([[0, -0.028], [s * (0.36 - i * 0.055), 0.03], [s * (0.33 - i * 0.055), 0.065], [0, 0.03]], 0.014, { c: i % 2 ? '#c98a5a' : C.copper, m: 0.8, p: [0, 0.07 - i * 0.055, 0], r: [0, 0, s * (0.5 - i * 0.26)] });
-      wg.gear(0.06, 9, 0.03, { c: C.brass, m: 1 }, 0.3);
-      w.add(wg.mesh(m));
-      this.body.add(w);
-      this.wings.push(w);
+    // 불꽃 뒤의 그을린 유리, 불꽃, 앞 유리의 차례로 그린다
+    const pane = new THREE.CylinderGeometry(0.236, 0.189, 0.48, 6, 1, true);
+    for (const back of [true, false]) {
+      const g = new THREE.Mesh(pane, sootGlass(back));
+      g.position.y = 0.331;
+      g.rotation.y = Math.PI / 6;
+      g.renderOrder = back ? 3 : 5;
+      this.glass.push(g.material);
+      this.body.add(g);
     }
+    this.flame = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.62).translate(0, 0.24, 0), this.fire);
+    this.flame.position.y = 0.105;
+    this.flame.renderOrder = 4;
+    this.body.add(this.flame);
+    this.detail.add(this.body);
   }
   dissolve(k: number) {
     super.dissolve(k);
-    this.flameMat.uniforms.uK.value = 1 - k;
+    for (const m of [this.fire, ...this.glass]) m.uniforms.uK.value = 1 - k;
   }
   protected limbs(p: CP, dt: number) {
     const t = this.t;
     this.body.position.y += Math.sin(t * 2) * 0.07;
     const mad = this.state === 'windup' || this.state === 'strike' || this.state === 'cast';
-    this.flameMat.uniforms.uMad.value = damp(this.flameMat.uniforms.uMad.value, mad ? 1 : 0, 9, dt);
-    const s = this.state === 'stun' || this.state === 'down' ? 0.55 : mad ? 1.35 : 1;
+    // 불꽃의 표정: 성남, 웃음, 어지러움, 말하는 입, 깜빡임
+    const u = this.fire.uniforms, to = (n: string, v: number, r = 14) => (u[n].value = damp(u[n].value, v, r, dt)), out = this.state === 'down' || this.state === 'asleep' || this.hushed;
+    to('uMad', mad ? 1 : 0, 9);
+    to('uJoy', this.state === 'happy' || this.state === 'hurt' ? 1 : 0);
+    to('uDizzy', this.state === 'stun' ? 1 : 0);
+    to('uOpen', this.state === 'happy' ? 1 : this.state === 'talk' ? Math.max(0, Math.sin(t * 11)) : 0, 30);
+    to('uShut', out || (t + 1.3) % 3.4 < 0.13 ? 1 : 0, 45);
+    const s = this.state === 'stun' ? 0.72 : this.state === 'down' ? 0.5 : mad ? 1.35 : 1;
     this.flame.scale.setScalar(damp(this.flame.scale.x, s, 8, dt));
     this.rings[0].rotation.set(0.5, t * 0.9, 0.9 + p.a * 0.4);
     this.rings[1].rotation.set(-0.4, -t * 1.2, -0.7 - p.a * 0.4);
     this.wings.forEach((w, i) => (w.rotation.z = (i ? 1 : -1) * (Math.sin(t * (mad ? 26 : 13)) * 0.35 + 0.15)));
     this.body.getWorldPosition(this.light.p).y += 0.4;
     this.light.k = 0.9 * s * (1 + Math.sin(t * 17) * 0.08 + Math.sin(t * 7.3) * 0.06);
+    // 등롱 안쪽이 불꽃을 따라 밝아진다
+    this.brass.body.uniforms.uGlow.value = this.glass[0].uniforms.uLit.value = this.light.k * 1.1;
+    this.detail.mark();
   }
 }
 

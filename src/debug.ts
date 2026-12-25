@@ -9,7 +9,7 @@ import { State } from './game/state';
 import { heightAt } from './field/terrain';
 import type { Actor } from './models/actor';
 import { makeAnim } from './anim/actorAnim';
-import { getModel, type ModelName } from './core/assets';
+import { getModel, getProp, type ModelName } from './core/assets';
 import { SPECIES } from './data/units';
 
 export function installDebug(game: Game) {
@@ -171,8 +171,12 @@ export function installDebug(game: Game) {
       return dbg.saveSnap(name, grid.toDataURL('image/png'));
     },
 
-    /** A fresh model with its animation driver, in a group of its own (not added to any scene). */
+    /** A fresh model with its animation driver, in a group of its own (not added to any scene). Props stand still. */
     make(n: ModelName) {
+      if (n.startsWith('prop_')) {
+        const model = getProp(n);
+        return { obj: new THREE.Group().add(model), model, anim: { speed: 0, stance: 'idle', update() {}, async play() {} } as unknown as ReturnType<typeof makeAnim> };
+      }
       const model = getModel(n), obj = new THREE.Group().add(model);
       return { obj, model, anim: makeAnim(model, Object.values(SPECIES).find((s) => s.model === n)?.archetype ?? 'humanoid') };
     },

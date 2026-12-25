@@ -423,9 +423,9 @@ def map_normal(fn, a, b, e=2e-4):
     dv = fn(a, b + e) - fn(a, b - e)
     return P, norm(np.cross(du, dv))
 
-def panel(fn, poly, th=0.004, off=0.0, h=0.010, r=None, lift=None, flip=False, back=True, holes=()):
+def panel(fn, poly, th=0.004, off=0.0, h=0.010, r=None, lift=None, flip=False, back=True, holes=(), keep=False):
     """fn(a,b)→겉면 위의 점. poly 모양의 얇은 판을 겉면에서 off만큼 띄워 붙인다. 가장자리는 둥글다.
-    lift(a,b): 자리마다 더 띄우는 높이. attr: ed 가장자리까지 거리, pa·pb 평면 좌표"""
+    lift(a,b): 자리마다 더 띄우는 높이. keep: 구멍의 외곽선을 면의 모서리로 붙든다. attr: ed 가장자리까지 거리, pa·pb 평면 좌표"""
     from mathutils.geometry import delaunay_2d_cdt
     P = A(poly, float)
     r = min(th, 0.004) if r is None else r
@@ -451,9 +451,18 @@ def panel(fn, poly, th=0.004, off=0.0, h=0.010, r=None, lift=None, flip=False, b
     for hp in holes:
         g = g[~inside(g, hp)]; pts.append(A(hp, float))
     V = np.vstack(pts + [g])
-    n = len(P)
+    n = len(P); ec = []
+    if keep:
+        o = sum(len(q) for q in pts) - sum(len(q) for q in holes)
+        for hp in holes: ec += [(o + i, o + (i + 1) % len(hp)) for i in range(len(hp))]; o += len(hp)
+        # 구멍 둘레에도 테두리 두 줄: 모서리가 고르게 둥글다
+        far = lambda q: np.min([seg_dist(q, P)] + [seg_dist(q, hp) for hp in holes], 0); g = g[far(g) > max(r * 1.5, h * .45)]; rg = []
+        for hp in holes:
+            hp = A(hp, float); e0, e1 = norm(hp - np.roll(hp, 1, 0)), norm(np.roll(hp, -1, 0) - hp); t = -1 if (hp[:, 0] * np.roll(hp[:, 1], -1) - np.roll(hp[:, 0], -1) * hp[:, 1]).sum() > 0 else 1; b = norm(np.stack([-e0[:, 1] - e1[:, 1], e0[:, 0] + e1[:, 0]], 1)) * t
+            for k in (.30, 1.0): q = hp + b * r * k; rg.append(q[inside(q, P) & (far(q) > r * k * .80) & ~np.any([inside(q, A(x, float)) for x in holes], 0)])
+        V = np.vstack(pts + rg + [g])
     loop = list(range(n)) if s > 0 else list(range(n))[::-1]
-    res = delaunay_2d_cdt([tuple(map(float, v)) for v in V], [], [loop], 1, 1e-7)
+    res = delaunay_2d_cdt([tuple(map(float, v)) for v in V], ec, [loop], 1, 1e-7)
     v2 = A([(v.x, v.y) for v in res[0]], float); tr = A([list(t) for t in res[2]], int)
     cen = v2[tr].mean(1)
     for hp in holes: tr = tr[~inside(cen, hp)]; cen = v2[tr].mean(1)
