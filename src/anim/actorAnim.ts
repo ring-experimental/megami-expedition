@@ -21,6 +21,8 @@ export interface Anim {
   ko: boolean;
   stance: 'idle' | 'ready';
   play(name: string, speed?: number): Promise<void>;
+  /** 이제 쓸 기술을 알린다. 새 모델만 듣는다 */
+  aim?: Actor['aim'];
   release(): void;
   update(dt: number): void;
 }
@@ -136,6 +138,9 @@ export class ActorAnim implements Anim {
     this.now = this.tail = null;
   }
 
+  aim(m: Parameters<NonNullable<Actor['aim']>>[0]) {
+    this.actor.aim?.(m);
+  }
   play(name: string, speed = 1): Promise<void> {
     // 손을 치켜든 채 QTE를 기다리는 느린 cast, 힘을 모은 뒤 곧바로 놓는 cast는 따로 정해 두었다
     const key = name === 'cast' ? (speed < 0.8 ? 'castup' : this.now?.name === 'windup' ? 'shoot' : name) : name;

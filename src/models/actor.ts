@@ -26,6 +26,8 @@ export abstract class Actor {
   /** 증기가 새는 자리 (fx/effects.ts의 SteamVent) */
   vent?: THREE.Object3D;
   protected flashK = 0;
+  /** 이제 쓸 기술을 미리 듣고 몸짓을 고른다 (모양만 달라지고 때리는 순간은 같다) */
+  aim?(m: { id: string; kind: string; hits: number[]; allTargets?: boolean }): void;
 
   constructor() {
     this.root.add(this.body);

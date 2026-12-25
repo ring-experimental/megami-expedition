@@ -1001,6 +1001,7 @@ export class BattleMode {
       this.bui.closeDialog();
     }
     const mv = this.chooseMove(e);
+    e.anim.aim?.(mv);
     if (mv.kind !== 'self') await this.tip('parry');
     if (mv.jump) await this.tip('jump');
     this.game.ui.moveName(`${e.name} · ${mv.name}${mv.jump ? ' <span class="jump-tag">JUMP</span>' : ''}`, 'enemy');

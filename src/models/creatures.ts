@@ -701,8 +701,11 @@ export class Knight extends Hero {
 export class Carillon extends Creature {
   private n: Record<string, THREE.Group>;
   private ink: InkMat;
-  private arms: { up: THREE.Group; fore: THREE.Group }[] = [];
+  private arms: { up: THREE.Group; fore: THREE.Group; a: number }[] = [];
   private bell = new THREE.Group();
+  /** 더 칠 횟수, 마지막으로 친 뒤의 시간 (아직 치지 않았으면 -1) */
+  private left = 0;
+  private since = -1;
   /** 문자판이 보는 쪽, 시침과 분침이 돌아간 각, 달아오른 정도 */
   private face: THREE.Quaternion;
   private hands = [0, 0];
@@ -713,7 +716,7 @@ export class Carillon extends Creature {
   private detail = new Detail(this.root, 4.5);
   /** 어느 팔로 치는가 */
   side = 1;
-  mode: 'one' | 'both' | 'sweep' | 'wave' = 'one';
+  mode: 'one' | 'both' | 'sweep' | 'wave' | 'rewind' = 'one';
   /** 침이 뽑히면 1 → 밝은 얼굴 */
   freed = 0;
   light = { c: '#ffd98a', r: 7, k: 0.7, p: new THREE.Vector3(0, -99, 0) };
@@ -736,10 +739,26 @@ export class Carillon extends Creature {
       up.rotation.order = 'YXZ';
       fore.position.sub(up.position);
       up.add(fore);
-      this.arms.push({ up, fore });
+      this.arms.push({ up, fore, a: 0 });
     }
     for (const [k, g] of Object.entries(N)) if (!k.startsWith('fore')) this.bell.add(g);
     this.detail.add(this.body);
+  }
+  /** 하나를 노리면 두 팔로 번갈아 치고, 모두를 노리면 함께 내려친다. 진자 베기는 휩쓸고, 되감을 때는 바늘이 거꾸로 돈다 */
+  aim(m: { id: string; kind: string; hits: number[]; allTargets?: boolean }) {
+    this.mode = m.id === 'pendulum_sweep' ? 'sweep' : m.kind === 'self' ? 'rewind' : m.kind !== 'melee' ? 'wave' : m.allTargets ? 'both' : 'one';
+    this.left = m.hits.length;
+    this.since = -1;
+    this.side = -this.side;
+  }
+  show(s: string, st: number) {
+    // 이어 치는 타격마다 팔을 바꾼다
+    if (s === 'strike' && (this.state !== 'strike' || st < this.st - 0.05)) {
+      if (this.since >= 0 && this.mode !== 'both') this.side = -this.side;
+      this.left--;
+      this.since = 0;
+    }
+    super.show(s, st);
   }
   protected limbs(p: CP, dt: number) {
     const t = this.t, S = this.state, N = this.n;
@@ -749,18 +768,24 @@ export class Carillon extends Creature {
     this.body.rotation.set(p.rx * 0.45, p.ry, p.rz * 0.5);
     this.sunk = damp(this.sunk, S === 'down' ? 0.34 : 0, 6, dt);
     this.body.position.y -= this.sunk;
-    const sad = S === 'stun' || S === 'asleep' || S === 'down', mad = S === 'windup' || S === 'strike' || S === 'cast';
+    // 더 칠 것이 남았으면 다음 팔을 치켜들어 둔다
+    if (S === 'stun' || S === 'down') this.left = 0;
+    else if (this.since >= 0) this.since += dt;
+    const more = this.left > 0 && this.since > 0 && this.since < 1.4;
+    const sad = S === 'stun' || S === 'asleep' || S === 'down', mad = S === 'windup' || S === 'strike' || S === 'cast' || more;
     const swing = this.freed ? Math.sin(t * 2.6) * 0.16 * this.freed : 0;
     this.bell.rotation.z = damp(this.bell.rotation.z, swing + (S === 'windup' && this.mode === 'one' ? -this.side * 0.12 : 0), 8, dt);
     // 맞물린 톱니 (이 20, 18, 18, 16개)
-    this.roll += dt * (S === 'stun' ? 0.1 : S === 'down' ? 0 : 0.6 + Math.abs(p.a) * 2);
+    const back = this.mode === 'rewind' && S === 'cast';
+    this.roll += dt * (back ? -7 : S === 'stun' ? 0.1 : S === 'down' ? 0 : 0.6 + Math.abs(p.a) * 2);
     N.gearA.rotation.z = this.roll;
     N.gearB.rotation.z = N.gearC.rotation.z = (-this.roll * 20) / 18;
     N.gearD.rotation.z = (this.roll * 20) / 16;
     this.arms.forEach((A, i) => {
       const s = i ? 1 : -1;
-      const act = this.mode === 'both' || this.mode === 'wave' || s === this.side ? 1 : 0.18;
-      const a = p.a * act;
+      const both = this.mode === 'both' || this.mode === 'wave' || this.mode === 'rewind', act = both || s === this.side;
+      const next = more && (both ? this.since > 0.24 : !act);
+      const a = (A.a = damp(A.a, next ? -0.92 : act ? p.a : p.a * 0.18, next ? 13 : 60, dt));
       let ux = 0.25 + Math.sin(t * 1.3 + i) * 0.05;
       let uz = s * 0.35;
       let uy = 0;
@@ -771,8 +796,8 @@ export class Carillon extends Creature {
         ux = lerp(ux, -1.25, Math.abs(a));
         f = lerp(f, -0.1, Math.abs(a));
       } else if (a < 0) {
-        ux = lerp(ux, this.mode === 'wave' ? -1.2 : -2.75, -a);
-        uz = lerp(uz, s * (this.mode === 'wave' ? 1.1 : 0.25), -a);
+        ux = lerp(ux, this.mode === 'wave' || this.mode === 'rewind' ? -1.2 : -2.75, -a);
+        uz = lerp(uz, s * (this.mode === 'wave' || this.mode === 'rewind' ? 1.1 : 0.25), -a);
         f = lerp(f, -0.75, -a);
       } else {
         ux = lerp(ux, -0.72, a);
@@ -798,7 +823,7 @@ export class Carillon extends Creature {
     N.pend.rotation.z = Math.sin(t * 2.6) * (sad ? 0.12 : 0.42);
     // 표정: 여느 때는 8시 20분으로 처지고, 성나면 10시 10분으로 치켜뜨고, 풀려나면 12시 5분이 된다
     const to = this.freed > 0.5 ? [2.09, -2.62] : sad ? [-0.78, 0.78] : mad ? [1.0, -1.0] : [0, 0];
-    this.hands = this.hands.map((h, i) => damp(h, to[i], S === 'stun' ? 3 : 9, dt));
+    this.hands = this.hands.map((h, i) => (back ? h + dt * (i ? 14 : 1.2) : damp(h - Math.round((h - to[i]) / 6.2832) * 6.2832, to[i], S === 'stun' ? 3 : 9, dt)));
     N.hourhand.quaternion.copy(this.face).multiply(_q.setFromAxisAngle(_z, this.hands[0]));
     N.minhand.quaternion.copy(this.face).multiply(_q.setFromAxisAngle(_z, this.hands[1] + (S === 'stun' ? Math.sin(t * 5) * 0.25 : 0)));
     // 문자판의 빛
