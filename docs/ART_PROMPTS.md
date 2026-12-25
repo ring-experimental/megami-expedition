@@ -1,0 +1,1198 @@
+# 새 그림의 출처와 프롬프트
+
+잉크 그림체로 새로 그린 63장은 모두 **AI로 생성한 이미지**입니다. 웹의 Gemini에 아래 프롬프트로 요청해 PNG 51장을 받았고, 아이콘은 한 판에 여섯 개씩 받아 잘랐습니다. 공개할 때는 AI로 만든 그림이라는 점을 밝혀 주세요.
+
+- 첫 버전에서 남은 그림(로고, 상태 아이콘, 골렘과 두꺼비 등의 초상)의 프롬프트는 [2D_ASSET_PROMPTS.md](2D_ASSET_PROMPTS.md)에 있습니다. 전체 목록도 그 문서에 있습니다.
+- 받은 그대로의 PNG와 [인물 모델의 도면](#인물-모델의-도면)은 무거워서(약 183MB) 저장소에 넣지 않았습니다. 게임은 `public/art`의 webp만 읽습니다.
+- `tools/process-art.mjs`가 PNG를 자르고 줄여 webp로 바꿉니다. 이때 오른쪽 아래에 보이던 Gemini 표식(✦)도 함께 빠집니다.
+- 카이, 리라, 티크의 3D 모델은 도면을 보고 만들었고, 표면에 그 그림의 색과 선이 들어 있습니다([모델의 출처](ASSETS.md)).
+
+## 그림을 바꾸려면
+
+아래 제목은 원화의 이름이고, 화살표 뒤가 게임이 읽는 파일입니다.
+
+1. 새 PNG를 `art-src/원화 이름.png`로 저장합니다(예: `art-src/lyra_worried.png`).
+2. `npm run art`를 실행합니다. `art-src`에 있는 것만 바꾸므로 나머지 그림은 그대로 남습니다.
+
+원화 없이 바꿀 때는 `public/art`의 webp를 같은 이름과 같은 크기로 갈아 끼워도 됩니다. 초상은 3:4(600×800)이고, 얼굴의 자리가 달라지면 `src/ui/art.ts`의 `FACE`를 함께 고칩니다.
+
+초상, 아이콘, `ui`, `stills`의 그림은 파일이 없어도 게임이 돌아갑니다. 이름의 첫 글자, 이모지, 선 그림을 대신 씁니다. `scene`의 그림은 꼭 있어야 합니다.
+
+## 되풀이되는 문단
+
+프롬프트 안의 `{이름}`은 아래 문단을 그대로 넣은 자리입니다.
+
+**{BG}**
+
+```text
+BACKGROUND: very dark umber, almost ink black (#16120d), with a soft dim brass glow directly behind the subject so the silhouette reads clearly. Nothing else in the background.
+```
+
+**{DECAL}**
+
+```text
+Create one image, square 1:1 aspect ratio.
+```
+
+**{FRAME_C}**
+
+```text
+FRAMING: the whole head and front of the creature, three-quarter view turned slightly toward the right side of the image, centered with comfortable margins on every side.
+```
+
+**{FRAME_H}**
+
+```text
+FRAMING: head and shoulders, three-quarter view, body turned slightly toward the right side of the image, face centered in the upper middle of the frame with comfortable margins, the coat continues down to the bottom edge.
+```
+
+**{INK}**
+
+```text
+ART STYLE: Japanese RPG key-character illustration drawn by hand with confident, tapering black brush-and-ink linework. Heavy spotted black shadows, flat cel colors with a few painterly highlights. Restricted palette: ink black, aged brass, warm bone white, plus the subject's own accent color. One warm golden key light from the upper left and a thin bright brass rim light that separates the subject from the background.
+```
+
+**{MASK}**
+
+```text
+Pure solid white shape on a pure solid black background, no grey background, high contrast, no text.
+```
+
+**{MATCH}**
+
+```text
+Match the drawing style of the attached reference image exactly (line quality, cel shading, rim light, background treatment), but do NOT draw the person from the reference.
+```
+
+**{NEG}**
+
+```text
+No text, no letters, no numbers, no logo, no border, no frame, no watermark.
+```
+
+**{P34}**
+
+```text
+Create one image, portrait orientation, 3:4 aspect ratio.
+```
+
+**{SAME}**
+
+```text
+Use the person in the attached reference image as the exact same character (face, hair, goggles, coat, scarf).
+```
+
+**{SKY}**
+
+```text
+Create one image, ultra wide landscape, 21:9 aspect ratio.
+
+Painted sky background for a Japanese console RPG, gouache and ink, visible confident brush strokes, layered graphic clouds with a few thin ink contour lines. Sky only: no sun disc, no birds, no airships, no buildings in the foreground. Along the very bottom edge only, a thin hazy band of distant low hills.
+```
+
+**{STILL}**
+
+```text
+Create one image, wide landscape, 16:9 aspect ratio.
+
+A cinematic storytelling illustration painted in black sumi ink wash and dry brush on warm bone-white textured paper, with sparse gold-leaf accents and at most one small crimson accent. Dramatic silhouettes, large areas of deep black, strong readable composition, visible brush texture. Steampunk-fantasy world of brass clockwork.
+```
+
+**{TILE}**
+
+```text
+Create one image, square 1:1 aspect ratio.
+
+A seamless, tileable, hand-painted game texture seen perfectly flat (orthographic, no perspective). The left edge continues into the right edge and the top edge continues into the bottom edge. Even flat lighting, no cast shadows, no vignette, uniform detail everywhere, no focal point, no objects.
+```
+
+## 인물
+
+### kai
+
+→ `portraits/kai.webp`
+
+첫 그림. 이후 모든 초상의 화풍 기준으로 첨부했습니다.
+
+```text
+Create one image, portrait orientation, 3:4 aspect ratio.
+
+Character bust portrait for a steampunk-fantasy console RPG.
+
+ART STYLE: Japanese RPG key-character illustration drawn by hand with confident, tapering black brush-and-ink linework. Heavy spotted black shadows, flat cel colors with a few painterly highlights. Restricted palette: ink black, aged brass, warm bone white, plus the character's own accent color. One warm golden key light from the upper left and a thin bright brass rim light that separates the figure from the background.
+
+BACKGROUND: very dark umber, almost ink black (#16120d), with a soft dim brass glow directly behind the head so the silhouette reads clearly. Nothing else in the background.
+
+CHARACTER: an 18-year-old boy, apprentice courier and steam swordsman. Messy, spiky dark chocolate-brown hair. Brass aviator goggles with pale blue lenses pushed up on his forehead. Deep navy long coat with brass buttons and a brass shoulder plate, cream shirt, a long bright red scarf wrapped around the neck with one end flying behind him. The leather strap of a small brass boiler pack over his shoulder, with one thin wisp of white steam behind it. A round brass clockwork device is faintly visible, set into his chest under the open collar. Dark brown eyes, warm but reckless half-smile.
+
+FRAMING: head and shoulders, three-quarter view, body turned slightly toward the right side of the image, face in the upper middle of the frame, both eyes clearly visible.
+
+No text, no letters, no logo, no border, no frame, no watermark.
+```
+
+### kai_serious
+
+→ `portraits/kai_serious.webp`
+
+첨부한 기준 그림: kai
+
+```text
+{P34}
+
+{SAME} Same outfit, same drawing style, same framing and same very dark umber background with a dim brass glow behind the head. Change only the expression: he is dead serious, eyebrows lowered, eyes sharp and focused, mouth closed and tense, chin slightly down.
+
+{NEG}
+```
+
+### cut_kai
+
+→ `portraits/cutin_kai.webp`
+
+첨부한 기준 그림: kai
+
+```text
+Create one image, ultra wide landscape, 21:9 aspect ratio.
+
+{SAME} Same ink-and-cel drawing style.
+
+A dramatic battle cut-in: extreme close-up of his face from eyebrows to chin, tilted diagonally and filling the middle of the wide frame, fierce determined glare toward the viewer's right, teeth slightly clenched, red scarf whipping across the frame, orange sparks and steam. Background: ink black with violent diagonal gold and bone-white brush strokes like sword cuts.
+
+{NEG}
+```
+
+### lyra
+
+→ `portraits/lyra.webp`
+
+첨부한 기준 그림: kai
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{MATCH}
+
+{BG}
+
+SUBJECT: a 17-year-old scholar-mage girl. Very long silver-white hair with locks framing her face, softly glowing violet eyes, a wide-brimmed purple witch hat with a brass hatband and a small brass cogwheel emblem, a brass monocle with a thin chain over her right eye, a high-collared purple coat-dress with a cream front panel and a cream ribbon tied at the collar. Behind her shoulder the head of her staff is visible: a brass gear ring holding a glowing pale-violet crystal. Calm, analytical expression with a slightly mischievous half-smile.
+
+{FRAME_H}
+
+{NEG}
+```
+
+### lyra_worried
+
+→ `portraits/lyra_worried.webp`
+
+첨부한 기준 그림: lyra
+
+```text
+{P34}
+
+Use the attached image as the exact design reference. Draw the SAME girl with the same design, same framing, same ink-and-cel art style and the same very dark umber background with a dim brass glow. Change only the expression and mood: the girl is alarmed and serious. Eyes wide and focused, eyebrows drawn together, lips slightly parted. The monocle glints.
+
+No text, no letters, no border, no watermark.
+```
+
+### cut_lyra
+
+→ `portraits/cutin_lyra.webp`
+
+첨부한 기준 그림: lyra
+
+```text
+Create one image, ultra wide landscape, 21:9 aspect ratio.
+
+Use the girl in the attached reference image as the exact same character (face, silver hair, purple witch hat, brass monocle). Same ink-and-cel drawing style.
+
+A dramatic battle cut-in: extreme close-up of her face from the hat brim to the chin, tilted diagonally and filling the middle of the wide frame, cool confident stare toward the viewer's right through a gleaming monocle, silver hair streaming, thin glowing violet circuit lines drawn in the air. Background: ink black with violent diagonal gold and bone-white brush strokes like sword cuts.
+
+{NEG}
+```
+
+### marta
+
+→ `portraits/marta.webp`
+
+첨부한 기준 그림: kai
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{MATCH}
+
+{BG}
+
+SUBJECT: a 63-year-old woman, chief of a courier branch. Weathered tanned face, grey hair in a rough bun, thick brass reading glasses pushed up on her forehead, a worn brown leather postal coat with many brass buttons and a mail-satchel strap. Her right arm is an old brass prosthetic that ends in a gaslamp-lighter's hook. Gruff look, one eyebrow raised, warmth hidden underneath.
+
+{FRAME_H}
+
+{NEG}
+```
+
+### bail
+
+→ `portraits/bail.webp`
+
+첨부한 기준 그림: kai
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{MATCH}
+
+{BG}
+
+SUBJECT: a 24-year-old man, a government officer. Short-cropped silver-white hair, cool grey-violet eyes, a long silver-grey military officer's coat with a high collar and dull steel fittings, no brass. His entire left arm is a heavy black-iron mechanical gauntlet loaded with long thin black needles. Calm, courteous, unreadable expression with a hint of old grief.
+
+{FRAME_H}
+
+{NEG}
+```
+
+## 기령
+
+### cograt
+
+→ `portraits/cograt.webp`
+
+첨부한 기준 그림: cograt_angry
+
+```text
+{P34}
+
+Use the attached image as the exact design reference. Draw the SAME creature with the same design, same framing, same ink-and-cel art style and the same very dark umber background with a dim brass glow. Change only the expression and mood: timid and nervous. The big round ears droop, the round glowing ember-red eyes are wide open and worried, the body is hunched, the two front paws are held together. No steam, no sparks. Cute rather than scary.
+
+No text, no letters, no border, no watermark.
+```
+
+### cograt_happy
+
+→ `portraits/cograt_happy.webp`
+
+첨부한 기준 그림: cograt_angry
+
+```text
+{P34}
+
+Use the attached image as the exact design reference. Draw the SAME creature with the same design, same framing, same ink-and-cel art style and the same very dark umber background with a dim brass glow. Change only the expression and mood: overjoyed and relieved. Ears perked straight up, eyes wide, round and sparkling, tiny mouth open in a happy squeak, front paws raised. No steam.
+
+No text, no letters, no border, no watermark.
+```
+
+### cograt_angry
+
+→ `portraits/cograt_angry.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+Create a new version of the image you just made. Same subject, same design, same framing, same art style, same background, same 3:4 portrait aspect ratio. Change only the expression and mood: panicking and offended. Ears flattened back, eyes narrowed into sharp slits, little metal teeth chattering, sparks and steam bursting from the joints.
+
+{NEG}
+```
+
+### jelly
+
+→ `portraits/slime.webp`
+
+첨부한 기준 그림: jelly_happy
+
+```text
+{P34}
+
+Use the attached image as the exact design reference. Draw the SAME creature with the same design, same framing, same ink-and-cel art style and the same very dark umber background with a dim brass glow. Change only the expression and mood: mischievous and playful. The body leans to one side mid-wobble, one gauge needle points up and the other sideways, a crooked cheeky grin, one small puff of steam.
+
+No text, no letters, no border, no watermark.
+```
+
+### jelly_happy
+
+→ `portraits/slime_happy.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+Create a new version of the image you just made. Same subject, same design, same framing, same art style, same background, same 3:4 portrait aspect ratio. Change only the expression and mood: delighted. The body bounces upward, both gauge needles swing up cheerfully, many small bubbles rise inside, a big happy puff of steam.
+
+{NEG}
+```
+
+### jelly_angry
+
+→ `portraits/slime_angry.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+Create a new version of the image you just made. Same subject, same design, same framing, same art style, same background, same 3:4 portrait aspect ratio. Change only the expression and mood: furious tantrum. Both gauge needles buried in the red zone, the core and the lower body boil in hot orange-red, violent steam jets from the valve, body bulging.
+
+{NEG}
+```
+
+### wisp
+
+→ `portraits/wisp.webp`
+
+첨부한 기준 그림: wisp_angry
+
+```text
+{P34}
+
+Use the attached image as the exact design reference. Draw the SAME creature with the same design, same framing, same ink-and-cel art style and the same very dark umber background with a dim brass glow. Change only the expression and mood: curious and lively. The flame spirit inside is bright warm amber, leaning toward the viewer, with two round dark inquisitive eyes. Strong warm golden glow from inside the glass, no smoke.
+
+No text, no letters, no border, no watermark.
+```
+
+### wisp_happy
+
+→ `portraits/wisp_happy.webp`
+
+첨부한 기준 그림: wisp_angry
+
+```text
+{P34}
+
+Use the attached image as the exact design reference. Draw the SAME creature with the same design, same framing, same ink-and-cel art style and the same very dark umber background with a dim brass glow. Change only the expression and mood: delighted by a discovery. The flame spirit is tall and bright gold, its eyes curved into happy arcs, small golden sparks dancing around the lantern, no smoke.
+
+No text, no letters, no border, no watermark.
+```
+
+### wisp_angry
+
+→ `portraits/wisp_angry.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+Create a new version of the image you just made. Same subject, same design, same framing, same art style, same background, same 3:4 portrait aspect ratio. Change only the expression and mood: sulking and hostile. The flame has shrunk and turned dark red, eyes slanted and glaring, black smoke curling out of the lantern.
+
+{NEG}
+```
+
+### beetle
+
+→ `portraits/beetle.webp`
+
+첨부한 기준 그림: kai
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{MATCH}
+
+{BG}
+
+SUBJECT: a "brass beetle": a proud rhinoceros-beetle automaton with a highly polished brass carapace decorated with copper riveted patches, a huge curved brass horn with a sharp steel tip, black iron underside and jointed legs with brass knuckles, glowing emerald eyes. Haughty personality: chin raised, chest out, a star-shaped gleam on its shell. Slightly low camera angle.
+
+{FRAME_C}
+
+{NEG}
+```
+
+### beetle_happy
+
+→ `portraits/beetle_happy.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+Create a new version of the image you just made. Same subject, same design, same framing, same art style, same background, same 3:4 portrait aspect ratio. Change only the expression and mood: smugly flattered. Head held even higher, eyes half closed in satisfaction, the shell sparkling with several gleams.
+
+{NEG}
+```
+
+### beetle_angry
+
+→ `portraits/beetle_angry.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+Create a new version of the image you just made. Same subject, same design, same framing, same art style, same background, same 3:4 portrait aspect ratio. Change only the expression and mood: insulted and charging. Horn lowered straight at the viewer's right, eyes blazing, steam bursting from under the wing cases.
+
+{NEG}
+```
+
+### moth
+
+→ `portraits/prism_moth.webp`
+
+첨부한 기준 그림: kai
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{MATCH}
+
+{BG}
+
+SUBJECT: a "prism moth": a moth automaton with four large stained-glass wings made of cyan, violet and amber glass pieces separated by thick black lead lines, a segmented brass body, a small glowing violet crystal set in its belly, big round dark glass eyes, and two antennae that are thin ornate clock hands. Curious personality: head tilted, wings half open, coloured light spilling around it.
+
+{FRAME_C}
+
+{NEG}
+```
+
+### moth_happy
+
+→ `portraits/prism_moth_happy.webp`
+
+첨부한 기준 그림: moth
+
+```text
+{P34}
+
+Use the attached image as the exact design reference. Draw the SAME creature with the same design, same framing, same ink-and-cel art style and the same very dark umber background with a dim brass glow. Change only the expression and mood: fascinated and happy. Wings spread fully open and glowing brightly, antennae raised, eyes sparkling.
+
+No text, no letters, no border, no watermark.
+```
+
+### moth_angry
+
+→ `portraits/prism_moth_angry.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+Create a new version of the image you just made. Same subject, same design, same framing, same art style, same background, same 3:4 portrait aspect ratio. Change only the expression and mood: offended. Wings folded sharply like blades, glass turned dark and cold, eyes narrowed, antennae crossed.
+
+{NEG}
+```
+
+### knight
+
+→ `portraits/knight.webp`
+
+첨부한 기준 그림: knight_angry
+
+```text
+{P34}
+
+Use the attached image as the exact design reference. Draw the SAME creature with the same design, same framing, same ink-and-cel art style and the same very dark umber background with a dim brass glow. Change only the expression and mood: solemn, calm and dignified. The visor slit glows soft warm amber. The halberd rests upright against the shoulder. No smoke.
+
+No text, no letters, no border, no watermark.
+```
+
+### knight_happy
+
+→ `portraits/knight_happy.webp`
+
+첨부한 기준 그림: knight_angry
+
+```text
+{P34}
+
+Use the attached image as the exact design reference. Draw the SAME creature with the same design, same framing, same ink-and-cel art style and the same very dark umber background with a dim brass glow. Change only the expression and mood: respectful. The helm is bowed slightly, the visor light is soft and golden, one iron gauntlet is placed on its chest in a salute. No smoke.
+
+No text, no letters, no border, no watermark.
+```
+
+### knight_angry
+
+→ `portraits/knight_angry.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+Create a new version of the image you just made. Same subject, same design, same framing, same art style, same background, same 3:4 portrait aspect ratio. Change only the expression and mood: wrathful. The visor slit blazes crimson-orange, the halberd is raised, steam vents from the neck and shoulder joints.
+
+{NEG}
+```
+
+### carillon
+
+→ `portraits/grand_carillon.webp`
+
+첨부한 기준 그림: kai
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{MATCH}
+
+{BG}
+
+SUBJECT: the "Grand Carillon": a colossal living bell automaton. Its body is an ancient brass bell with green patina stains. On top sits a crown of gears pierced by one long black iron needle that drips black oil. In the dark open mouth of the bell floats a round glass clock face that is its face; the two clock hands slant like sorrowful eyebrows. Two huge black iron bell hammers are its arms, and four smaller ornamental hammers fan out behind its back like wings. Immense, lonely, sorrowful.
+
+{FRAME_C}
+
+{NEG}
+```
+
+### carillon_happy
+
+→ `portraits/grand_carillon_happy.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+Create a new version of the image you just made. Same subject, same design, same framing, same art style, same background, same 3:4 portrait aspect ratio. Change only the expression and mood: at peace and singing. The black needle is gone, the clock face glows warm gold with both hands pointing straight up like raised eyebrows, the brass shines, soft golden rings of sound spread outward.
+
+{NEG}
+```
+
+### carillon_angry
+
+→ `portraits/grand_carillon_angry.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+Create a new version of the image you just made. Same subject, same design, same framing, same art style, same background, same 3:4 portrait aspect ratio. Change only the expression and mood: raging in pain. The clock face is cracked and glows cold white and crimson, the hands slant into furious eyebrows, both hammer arms are raised, black oil sprays from the needle.
+
+{NEG}
+```
+
+## 키 비주얼과 장면 그림
+
+### key_art
+
+→ `ui/key_art.webp`
+
+첨부한 기준 그림: kai
+
+```text
+Create one image, wide landscape, 16:9 aspect ratio.
+
+Key visual for a steampunk-fantasy console RPG, hand-inked brush linework with cel color and painterly light, same drawing style as the attached reference image.
+
+SCENE: dawn on a wide golden plain. Seen from behind and slightly below, two young travelers stand on a dirt road: on the left the boy from the reference image (navy long coat, red scarf streaming to the right, brass boiler on his back, a sword in his hand); on the right a girl with very long silver hair, a purple witch hat and a purple coat-dress holding a staff with a brass gear ring and a violet crystal. A tiny copper clockwork rat stands between their feet. A line of glowing gas lamps leads to one gigantic brass-and-stone clock tower that fills the center of the sky. One single golden-white feather falls in the light. The upper left area is calm open sky.
+
+{NEG}
+```
+
+### still_accident
+
+→ `stills/accident.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+{STILL}
+
+SCENE: night inside a colossal clock tower filled with giant gears. A burst of steam and flying dark metal fragments. An engineer in a long coat kneels in the center holding a small sleeping boy and presses a glowing golden clockwork heart against the boy's chest. The heart is the only light.
+
+{NEG}
+```
+
+### still_noon
+
+→ `stills/noon.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+{STILL}
+
+SCENE: high noon, triumphant and quiet. A great bell swings in the open belfry of a clock tower, concentric golden rings of sound spreading across a bright bone-white sky. Exactly five large golden-white feathers drift down. Far below on the plain small clockwork creatures look up.
+
+{NEG}
+```
+
+### still_canal
+
+→ `stills/canal.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+{STILL}
+
+SCENE: dusk in a canal city of steam barges. Three officers in long grey coats, seen from behind, climb the stairs of a tall bell tower. The bell above them hangs perfectly still. One small crimson signal lamp glows. Ominous calm.
+
+{NEG}
+```
+
+### still_silent
+
+→ `stills/silent.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+{STILL}
+
+SCENE: before dawn on a vast empty plain. One lonely, enormous clock tower stands on the horizon, its round clock dark. A long line of unlit gas lamps leads to it. In the foreground a few small clockwork animals have stopped and all stare toward the far horizon, thin pale threads being pulled out of them by an invisible wind.
+
+{NEG}
+```
+
+## 하늘
+
+### sky_dawn
+
+→ `scene/sky_dawn.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+{SKY}
+
+TIME: early dawn. Zenith muted blue (#4f78b0) melting into peach and pale gold (#f0c48a) at the horizon. Long, low, layered clouds lit gold from below.
+
+{NEG}
+```
+
+### sky_noon
+
+→ `scene/sky_noon.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+{SKY}
+
+TIME: clear bright noon. Clean blue zenith (#5d97d8) to warm pale cream (#e8e2c4) at the horizon. Tall, joyful cumulus clouds.
+
+{NEG}
+```
+
+### sky_storm
+
+→ `scene/sky_storm.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+{SKY}
+
+TIME: an oppressive, silent late morning high in the sky. Zenith deep slate blue (#2a3448), heavy dark ink-like clouds pulled in one direction as if dragged by an invisible force, a burning strip of dull gold (#d8b46a) low at the horizon.
+
+{NEG}
+```
+
+## 바닥과 재질
+
+### tex_grass
+
+→ `scene/tex_grass.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+{TILE}
+
+MATERIAL: meadow grass seen from directly above, short gouache brush strokes in olive green (#76874a), a few darker ink-like flecks and a few warm yellow-green highlights.
+
+{NEG}
+```
+
+### tex_dirt
+
+→ `scene/tex_dirt.webp`
+
+바로 앞 그림을 만든 대화에 이어서 요청
+
+```text
+{TILE}
+
+MATERIAL: packed earth road seen from directly above, warm brown (#9b7b52), small flat pebbles and soft brush strokes, a few thin ink cracks.
+
+{NEG}
+```
+
+### tex_stone
+
+→ 쓰지 않습니다. 돌벽과 황동은 CC0 에셋의 무늬로 바꿨습니다.
+
+첨부한 기준 그림: 없음
+
+```text
+{TILE}
+
+MATERIAL: old masonry wall of large irregular warm-grey and ochre stone blocks, joints drawn with dark ink lines, slight stains.
+
+{NEG}
+```
+
+### tex_brass
+
+→ 쓰지 않습니다. 돌벽과 황동은 CC0 에셋의 무늬로 바꿨습니다.
+
+첨부한 기준 그림: 없음
+
+```text
+{TILE}
+
+MATERIAL: aged brass panels riveted together, dark golden brown with worn brighter edges, thin ink lines at the seams, small patches of green patina.
+
+{NEG}
+```
+
+### dec_floor
+
+→ `scene/dec_floor.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+{DECAL}
+
+Top-down orthographic view of a circular ancient plaza, hand-painted game art with ink linework. A giant worn brass gear is inlaid in cracked pale stone paving, with concentric rings, small notches like a music box cylinder, and grass growing in the cracks near the rim. The plaza is one perfect circle, centered, touching all four sides of the image. Everything outside the circle is pure black. Even flat lighting.
+
+{NEG}
+```
+
+### dec_belfry
+
+→ `scene/dec_belfry.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+{DECAL}
+
+Top-down orthographic view of the circular floor of an ancient belfry, hand-painted game art with ink linework. Verdigris-stained brass plates (#5e7a5a and dull gold), concentric rings with radial seams, a large empty ring in the center, black oil stains near the center. One perfect circle, centered, touching all four sides of the image. Everything outside the circle is pure black. Even flat lighting.
+
+{NEG}
+```
+
+### dec_clock
+
+→ `scene/dec_clock.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+{DECAL}
+
+Perfectly frontal orthographic view of a huge ornate tower clock face WITHOUT any clock hands, hand-painted game art with ink linework. Aged ivory enamel disc, twelve bold black hour bars (no numerals), a ring of small minute ticks, an openwork brass gear pattern in the center, a thick brass rim. One perfect circle, centered, touching all four sides of the image. Everything outside the circle is pure black. Even flat lighting.
+
+{NEG}
+```
+
+### dec_wing
+
+→ `scene/dec_wing.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+{DECAL}
+
+A single stained-glass moth forewing seen perfectly flat, its root at the lower left corner and its tip at the upper right corner, filling the image. Cyan, violet and amber glass pieces separated by thick black lead lines, glowing as if lit from behind, hand-painted game art. Everything outside the wing is pure black.
+
+{NEG}
+```
+
+## 화면 장식과 아이콘
+
+명령 아이콘은 흰 모양만 쓰고 색은 게임이 칠합니다. 붓 획(`ui_band`)과 얼룩(`ui_splat`)은 도구가 먹색으로 바꿉니다.
+
+### ui_band
+
+→ `ui/ink_band.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+Create one image, ultra wide landscape, 21:9 aspect ratio.
+
+One single very wide horizontal dry-brush ink stroke, like a sword cut: it starts thick and rough on the left and ends in a sharp tapered point on the right, with fine splatter along its edges. {MASK}
+```
+
+### ui_splat
+
+→ `ui/ink_splat.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+{DECAL}
+
+One violent ink splatter burst seen from above: a jagged dense center with long sharp spikes and flying droplets in all directions, biased along one diagonal. {MASK}
+```
+
+### ui_feather
+
+→ `ui/feather.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+{P34}
+
+One single long elegant feather standing vertically and slightly curved, white with a golden shaft and golden tips, delicately painted with fine ink lines, softly glowing. It fills most of the height of the image. Pure solid black background, nothing else.
+
+{NEG}
+```
+
+### ui_icons_item
+
+→ `icons/item_tonic.webp` `item_hi_tonic.webp` `item_capsule.webp` `item_heart.webp` `item_crystal.webp` `item_gears.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+Create one image, landscape, 3:2 aspect ratio.
+
+A clean icon sheet with exactly 6 icons in a perfectly even grid of 3 columns and 2 rows, each icon centered in its cell with wide empty margins. Hand-inked steampunk RPG item icons with thick outlines and bright flat colors, all in the same style, on a pure solid black background.
+Top row, left to right: (1) a small glass vial of cyan liquid with a brass cap; (2) a large ornate flask of violet liquid with brass fittings; (3) a brass steam capsule ampoule with a pressure gauge.
+Bottom row, left to right: (4) a golden clockwork heart with a winding key; (5) a pale violet resonance crystal in a brass bracket; (6) a small pile of brass gear coins.
+
+{NEG}
+```
+
+### ui_icons_cmd
+
+→ `icons/cmd_attack.webp` `cmd_skill.webp` `cmd_talk.webp` `cmd_item.webp` `cmd_flee.webp` `cmd_link.webp`
+
+첨부한 기준 그림: 없음
+
+```text
+Create one image, landscape, 3:2 aspect ratio.
+
+A clean icon sheet with exactly 6 icons in a perfectly even grid of 3 columns and 2 rows, each icon centered in its cell with wide empty margins. Bold simple woodcut-like emblems with a few carved inner lines, all in the same style.
+Top row, left to right: (1) one straight sword pointing up; (2) one cogwheel with a lightning-like spark in its center; (3) one round speech bubble with three dots.
+Bottom row, left to right: (4) one round potion flask with a cork; (5) one winged boot; (6) two interlocking cogwheels with a puff of steam.
+{MASK}
+```
+
+### ui_icons_el
+
+→ `icons/el_phys.webp` `el_fire.webp` `el_frost.webp` `el_volt.webp` `el_aether.webp` (여섯째 칸은 쓰지 않음)
+
+첨부한 기준 그림: 없음
+
+```text
+Create one image, landscape, 3:2 aspect ratio.
+
+A clean icon sheet with exactly 6 icons in a perfectly even grid of 3 columns and 2 rows, each icon centered in its cell with wide empty margins. Bold emblem icons for game elements with thick simple shapes, painted in bright saturated color with a slight glow, all in the same style, on a pure solid black background.
+Top row, left to right: (1) a bone-white broad blade tip with an impact spark; (2) an orange flame; (3) a pale-blue six-pointed ice crystal.
+Bottom row, left to right: (4) a yellow zigzag lightning bolt; (5) a violet four-pointed star with a small ring around it; (6) a red clockwork heart with a small gear in it.
+
+{NEG}
+```
+
+## 인물 모델의 도면
+
+카이, 리라, 티크의 3D 모델은 이 설정화 19장을 도면으로 삼아 만들었습니다. 모델을 다시 만들 때(`npm run heroes`) `art-src/ref/`의 PNG에서 치수와 색을 읽습니다. 저장소에는 PNG가 없으므로, 받아 둔 사람만 다시 만들 수 있습니다.
+
+네 방향을 한 장에 그린 `_turn`을 먼저 받아 고르고, 그것을 첨부해 한 방향씩 크게 다시 받았습니다. 되풀이되는 문단은 아래와 같습니다.
+
+**{FLAT}**
+
+```text
+STYLE: same hand-inked black brush linework and flat cel colors as the reference, but with flat even neutral lighting: no cast shadows, no rim light, no glow.
+BACKGROUND: one plain flat light grey (#d9d9d9), nothing else.
+
+No text, no letters, no labels, no arrows, no numbers, no logo, no border, no watermark.
+```
+
+**{KEEP}**
+
+```text
+Keep the design, proportions, pose and every costume detail of the sheet EXACTLY the same; only the drawing is larger and more finely detailed (crisp seams, stitches, folds, buckles, rivets, leather wear). Perfectly orthographic, no perspective.
+```
+
+**{KEEP_RAT}**
+
+```text
+Keep the design, proportions, pose and every mechanical detail of the sheet EXACTLY the same; only the drawing is larger and more finely detailed (crisp panel seams, rivets, slotted screws, brass gears in the black gaps, worn copper edges, hatching in the recesses). Perfectly orthographic, no perspective.
+```
+
+**{FACES}**
+
+```text
+LAYOUT: exactly 8 heads in a strict grid of 4 columns and 2 rows. Every head is the SAME head in the exact same straight orthographic front view, exact same size, exact same position inside its cell, perfectly symmetrical, no tilt. All hair is completely hidden under a plain tight white cloth cap pulled back to the hairline, so the whole forehead and both complete eyebrows are visible. No goggles, no hat, no monocle, bare neck. Only the eyebrows, eyes and mouth change.
+
+EXPRESSIONS, left to right: top row: (1) calm neutral with a faint closed-mouth smile; (2) battle-ready determined, brows lowered, mouth firmly closed; (3) joyful, eyes happily closed as upward arcs, big open smile; (4) eyes gently closed, neutral closed mouth. Bottom row: (5) hurt, one eye squeezed shut, teeth clenched; (6) sad and worried, inner brows raised, small downturned mouth; (7) talking, neutral eyes, mouth half open; (8) shocked, eyes wide open with small pupils, mouth open.
+```
+
+### ref/kai_turn
+
+첨부한 기준 그림: kai, key_art
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the boy in the attached reference images. Exact same character and costume design as the references.
+
+LAYOUT: the SAME character drawn four times side by side, full body from hair tip to boot soles, all at exactly the same scale and standing on the same ground line: (1) straight front view, (2) exact side profile view facing left, (3) straight back view, (4) three-quarter front view. Orthographic, no perspective distortion. Comfortable margins, figures do not overlap.
+
+POSE: neutral A-pose. Standing straight, arms straight and held about 40 degrees away from the body, hands relaxed with separated fingers, legs straight and slightly apart, feet forward. Empty hands, no weapon.
+
+PROPORTIONS: stylized young RPG hero about 5 heads tall, slightly large head, sturdy hands and boots, slim limbs, exactly like the boy in the key visual reference.
+
+COSTUME: messy spiky dark chocolate-brown hair; brass aviator goggles with pale blue lenses pushed up on the forehead, leather strap around the head; a slate-navy long coat to just above the knees, double-breasted with wide notched lapels, brass buttons, visible seams, split coat tails at the back; an open-collared cream shirt with a button placket; a round brass clockwork pocket-watch device set into the chest; a two-plate brass shoulder armor with rivets on HIS RIGHT shoulder only; a thick wrapped bright red scarf with one frayed end hanging down the front of his left chest and one frayed end behind; a brown leather belt with a brass buckle and two small leather pouches; leather harness straps with buckles over both shoulders holding a small riveted brass boiler backpack with a round pressure gauge, a short chimney valve and one bent pipe; brown leather gloves with wide gauntlet cuffs and brass studs; dark brown-grey trousers; tall brown leather boots with folded-over cuffs, straps and thick soles.
+
+STYLE: same hand-inked black brush linework and flat cel colors as the references, but with flat even neutral lighting: no cast shadows, no rim light, no glow.
+BACKGROUND: one plain flat light grey (#d9d9d9), nothing else.
+
+No text, no letters, no labels, no arrows, no numbers, no logo, no border, no watermark.
+```
+
+### ref/kai_front
+
+첨부한 기준 그림: ref/kai_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of the boy hero.
+
+Redraw ONLY the straight FRONT VIEW figure (the first one on the left) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP}
+
+Arms straight in the same A-pose, both hands fully visible with separated fingers.
+
+{FLAT}
+```
+
+### ref/kai_side
+
+첨부한 기준 그림: ref/kai_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of the boy hero.
+
+Redraw ONLY the exact SIDE PROFILE figure (the second one, facing left) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP}
+
+IMPORTANT CHANGE: he does NOT wear the boiler backpack or the harness straps in this drawing, so the side and back line of the coat is fully visible.
+
+{FLAT}
+```
+
+### ref/kai_back
+
+첨부한 기준 그림: ref/kai_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of the boy hero.
+
+Redraw ONLY the straight BACK VIEW figure (the third one) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP}
+
+IMPORTANT CHANGE: he does NOT wear the boiler backpack, the harness straps or the scarf in this drawing, so the whole back of the navy coat is visible: center back seam, shoulder yoke seams, a small half belt, folded collar, soft folds, and the split coat tails. Keep the brass shoulder armor, belt, pouches, gloves, boots and hair with the goggles strap.
+
+{FLAT}
+```
+
+### ref/kai_hair
+
+첨부한 기준 그림: ref/kai_turn, kai
+
+```text
+Create one image: an orthographic HEAD MODEL SHEET for 3D modeling of the boy in the attached references. Only the head and neck.
+
+LAYOUT: the same head drawn four times side by side at exactly the same large scale, eyes on the same horizontal line: (1) straight front view, (2) exact side profile facing left, (3) straight back view, (4) three-quarter front view. Orthographic.
+
+IMPORTANT: he does NOT wear the goggles, the scarf or any clothes here: bare neck, so the complete hairstyle is visible: messy, spiky, layered dark chocolate-brown hair with clearly readable pointed clumps, bangs falling over the forehead, short sideburns in front of the ears, choppy spikes at the crown and at the back of the head. Neutral calm face, mouth closed, both ears visible.
+
+{FLAT}
+```
+
+### ref/kai_expr
+
+첨부한 기준 그림: ref/kai_front, kai
+
+```text
+Create one image: a FACE TEXTURE EXPRESSION SHEET for 3D modeling of the boy hero in the attached references.
+
+{FACES}
+
+FACE: dark brown eyes, thick dark brown eyebrows; same drawing style and same facial features as the reference; simple small nose line. The skin is ONE perfectly flat even color with no shading, no blush gradients and no shadow.
+
+{FLAT}
+```
+
+### ref/kai_sword
+
+첨부한 기준 그림: kai, ref/kai_turn
+
+```text
+Create one image: an orthographic PROP MODEL SHEET of a STEAM SWORD, the weapon of the boy hero in the attached references. No person.
+
+LAYOUT: the same sword drawn three times, stacked in three horizontal rows, all exactly horizontal with the grip on the left and the blade tip pointing right, same scale, full length visible: (1) exact side view, (2) exact top edge view showing its thickness, (3) three-quarter view.
+
+DESIGN: a one-handed but broad single-edged steel blade about five times as long as the grip, with a clipped point, a bright ground cutting edge and a long fuller; along the thick back of the blade runs a brass steam channel with small rectangular exhaust slots and rivets; the guard is a big worn brass cogwheel seen flat from the side; under the guard a small copper pressure cylinder with a tiny gauge and a thin pipe feeding the blade; a grip wrapped in dark brown leather with wire; a round brass pommel with a slotted screw.
+
+{FLAT}
+```
+
+### ref/lyra_turn
+
+첨부한 기준 그림: lyra, key_art
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the witch girl in the attached reference images. Exact same character and costume design as the references.
+
+LAYOUT: the SAME character drawn four times side by side, full body from hat tip to boot soles, all at exactly the same scale and standing on the same ground line: (1) straight front view, (2) exact side profile view facing left, (3) straight back view, (4) three-quarter front view. Orthographic, no perspective distortion. Comfortable margins, figures do not overlap.
+
+POSE: neutral A-pose. Standing straight, arms straight and held about 40 degrees away from the body, hands relaxed with separated fingers, legs straight and slightly apart, feet forward. Empty hands, no staff.
+
+PROPORTIONS: stylized young RPG heroine about 5 heads tall, slightly large head, slim limbs, exactly like the girl in the key visual reference.
+
+COSTUME: very long straight silver-white hair falling down the back to the hips, with pointed bangs and two long locks framing the face; softly violet eyes; a brass monocle on a thin chain over HER RIGHT eye; a wide-brimmed purple witch hat with a crumpled pointed tip bent to one side, a wide brass hatband and a small brass cogwheel emblem; a purple coat-dress with a high collar edged in gold, a cream ribbon bow at the collar, a cream front panel with four horizontal brass frog fasteners with round knobs; a short purple shoulder capelet with gold trim; long sleeves that flare into wide bell cuffs with an ornate gold border; a flared knee-length skirt with soft folds, a gold line along the hem and a thin white frilled petticoat edge below it; a brown leather belt with a brass buckle and one small leather satchel on her left hip; dark violet-grey stockings; brown leather ankle boots with folded cuffs and small brass buckles.
+
+{FLAT}
+```
+
+### ref/lyra_front
+
+첨부한 기준 그림: ref/lyra_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of the witch girl.
+
+Redraw ONLY the straight FRONT VIEW figure (the first one on the left) as ONE single large full-body figure that fills almost the full height of the image, centered, from hat tip to boot soles with a small margin. {KEEP}
+
+IMPORTANT CHANGE: her long silver hair is tied back behind her in this drawing, so NO hair falls in front of the shoulders, capelet or dress; only the bangs and hair around the face remain. The costume front (collar, bow, capelet, frog fasteners, belts, satchel, skirt) is completely visible. Arms straight in the same A-pose, both hands fully visible with separated fingers.
+
+{FLAT}
+```
+
+### ref/lyra_side
+
+첨부한 기준 그림: ref/lyra_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of the witch girl.
+
+Redraw ONLY the exact SIDE PROFILE figure (the second one, facing left) as ONE single large full-body figure that fills almost the full height of the image, centered, from head top to boot soles with a small margin. {KEEP}
+
+IMPORTANT CHANGE: she does NOT wear the hat and her silver hair is cut very short in this drawing, so the side of the costume and the back line of the dress are fully visible. The satchel hangs at the hip nearest to the viewer.
+
+{FLAT}
+```
+
+### ref/lyra_back
+
+첨부한 기준 그림: ref/lyra_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of the witch girl.
+
+Redraw ONLY the straight BACK VIEW figure (the third one) as ONE single large full-body figure that fills almost the full height of the image, centered, from head top to boot soles with a small margin. {KEEP}
+
+IMPORTANT CHANGE: she does NOT wear the hat and her silver hair is cut very short in this drawing, so the whole back of the costume is visible: high collar with gold edge, the back of the short purple capelet with its gold trim, the waist seam, belts, satchel, pleated skirt with the gold line and white petticoat frill.
+
+{FLAT}
+```
+
+### ref/lyra_hair
+
+첨부한 기준 그림: ref/lyra_turn, lyra
+
+```text
+Create one image: an orthographic HEAD AND HAIR MODEL SHEET for 3D modeling of the witch girl in the attached references. Head, neck and the complete long hair down to its tips.
+
+LAYOUT: the same head with hair drawn four times side by side at exactly the same scale, eyes on the same horizontal line: (1) straight front view, (2) exact side profile facing left, (3) straight back view, (4) three-quarter front view. Orthographic.
+
+IMPORTANT: she does NOT wear the hat, the monocle or any clothes accessories: bare neck and plain bare shoulders with a simple plain white undershirt neckline, so the complete hairstyle is visible: very long straight silver-white hair to the hips, center crown parting, pointed layered bangs over the forehead, two long tapered locks framing the face, long flowing back hair splitting into clearly readable pointed locks at the bottom. Calm gentle face, mouth closed, violet eyes.
+
+{FLAT}
+```
+
+### ref/lyra_hat
+
+첨부한 기준 그림: ref/lyra_turn, lyra
+
+```text
+Create one image: an orthographic PROP MODEL SHEET of only the purple witch hat that the girl wears in the attached turnaround sheet. No person.
+
+LAYOUT: the same hat drawn four times side by side at exactly the same scale on the same base line: (1) front view, (2) side view facing left, (3) back view, (4) three-quarter view from slightly above.
+
+DESIGN exactly as in the sheet: wide soft brim with gentle waves, stitched edge line, a crumpled conical crown with folds, the thin pointed tip bent over to one side, a wide brass hatband with rivets, and a small brass cogwheel emblem on the band.
+
+{FLAT}
+```
+
+### ref/lyra_expr
+
+첨부한 기준 그림: ref/lyra_turn, lyra
+
+```text
+Create one image: a FACE TEXTURE EXPRESSION SHEET for 3D modeling of the witch girl in the attached references (without her hat and without her monocle).
+
+{FACES}
+
+FACE: large softly glowing violet eyes with long lashes, thin silver-grey eyebrows; same drawing style and same facial features as the reference; simple small nose line. The skin is ONE perfectly flat even color with no shading, no blush gradients and no shadow.
+
+{FLAT}
+```
+
+### ref/lyra_staff
+
+첨부한 기준 그림: lyra, key_art, ref/lyra_turn
+
+```text
+Create one image: an orthographic PROP MODEL SHEET of the MAGIC STAFF of the witch girl in the attached references. No person.
+
+LAYOUT: upper row: the complete staff drawn exactly horizontal, full length visible, staff head on the right. Lower row: three enlarged views of only the staff head side by side: (1) front view, (2) side view, (3) three-quarter view.
+
+DESIGN: a long slender dark-violet lacquered wooden shaft with brass rings and a pointed brass foot; the staff head is an ornate brass armillary ring: a crescent-shaped brass arc and a thin toothed gear ring around a faceted glowing violet crystal that is held by three small brass claws, with two tiny hanging charms. Elegant, light, clockwork magic.
+
+{FLAT}
+```
+
+### ref/tick_turn
+
+첨부한 기준 그림: cograt_happy, cograt
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the clockwork rat in the attached reference images. Exact same creature design as the references: riveted copper body plates, brass cogwheel on the haunch, brass shoulder and elbow joints with slotted screws, black mechanical gaps between plates, big round notched ears, glowing ember-red round eyes, dark nose, whiskers, two front teeth, segmented copper tail, brass wind-up key in the back.
+
+LAYOUT: the SAME creature drawn four times side by side, full body, all at exactly the same scale and on the same ground line: (1) straight front view, (2) exact side profile view facing left, (3) straight back view, (4) three-quarter front view. Orthographic, no perspective distortion. Figures do not overlap.
+
+POSE: neutral: sitting upright on its hind legs, back straight, two short front arms held slightly forward and apart, tail curving up behind. Mouth closed with the two front teeth visible, calm friendly face.
+
+EXTRA: it wears a small bright red cloth scarf tied around the neck with two short ends.
+
+{FLAT}
+```
+
+### ref/tick_front
+
+첨부한 기준 그림: ref/tick_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of a clockwork rat.
+
+Redraw ONLY the straight FRONT VIEW figure (the first one on the left) as ONE single large full-body figure that fills almost the full image, centered, from ear tips to claws with a small margin. {KEEP_RAT}
+
+IMPORTANT CHANGE: it does NOT wear the red scarf in this drawing, so the black mechanical neck joint and the whole chest are visible. Perfectly symmetrical pose.
+
+{FLAT}
+```
+
+### ref/tick_side
+
+첨부한 기준 그림: ref/tick_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of a clockwork rat.
+
+Redraw ONLY the exact SIDE PROFILE figure (the second one, facing left) as ONE single large full-body figure that fills almost the full image, centered, from ear tips to claws with a small margin. {KEEP_RAT}
+
+IMPORTANT CHANGE: it does NOT wear the red scarf in this drawing, so the black mechanical neck joint and the whole chest are visible. The brass wind-up key in the back and the full segmented tail are completely visible.
+
+{FLAT}
+```
+
+### ref/tick_back
+
+첨부한 기준 그림: ref/tick_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of a clockwork rat.
+
+Redraw ONLY the straight BACK VIEW figure (the third one) as ONE single large full-body figure that fills almost the full image, centered, from ear tips to claws with a small margin. {KEEP_RAT}
+
+IMPORTANT CHANGE: it does NOT wear the red scarf in this drawing.
+
+{FLAT}
+```

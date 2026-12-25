@@ -1,4 +1,4 @@
-"""Verify props.glb / arena.glb node structure (standard library only).
+"""Verify props.glb node structure (standard library only).
 
     python tools/blender/verify_env.py
 Exit code 0 = all checks passed.
@@ -11,17 +11,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.normpath(os.path.join(HERE, "..", "..", "public", "models"))
 
-PROPS = ["prop_lamp", "prop_pipe", "prop_pipe_arch", "prop_vent", "prop_crystal", "prop_rock_a", "prop_rock_b",
-         "prop_tree", "prop_tree_b", "prop_bush", "prop_gear_monument", "prop_clocktower", "prop_airship",
-         "prop_rest", "prop_chest", "prop_fence", "prop_crate", "prop_barrel", "prop_signpost"]
-ANIMATED = {"propeller": "prop_airship", "crystal": "prop_rest", "lid": "prop_chest"}
+PROPS = ["prop_airship", "prop_gear_monument", "prop_pipe_arch", "prop_vent"]
+ANIMATED = {"propeller": "prop_airship"}
 # hi-poly "medium" tier budgets (2026-10-11) — keep in sync with BUDGET in props_*.py
-BUDGET = {"prop_tree": 5000, "prop_tree_b": 5000, "prop_bush": 1000, "prop_rock_a": 2500, "prop_rock_b": 2500,
-          "prop_crystal": 6000, "prop_lamp": 6000, "prop_pipe": 6000, "prop_pipe_arch": 8000, "prop_vent": 4000,
-          "prop_fence": 4000, "prop_gear_monument": 15000, "prop_rest": 12000, "prop_chest": 6000,
-          "prop_crate": 3000, "prop_barrel": 4000, "prop_signpost": 4000, "prop_clocktower": 40000,
-          "prop_airship": 40000}
-ARENA_BUDGET = 60000
+BUDGET = {"prop_pipe_arch": 8000, "prop_vent": 4000, "prop_gear_monument": 15000, "prop_airship": 40000}
 
 errors = []
 
@@ -95,28 +88,8 @@ def verify_props():
             check(t <= budget, f"{p:20s} {t:6d} tris (budget {budget})")
 
 
-def verify_arena():
-    path = os.path.join(MODELS, "arena.glb")
-    print(f"[arena] {path}")
-    g, ver, length = load_gltf(path)
-    nodes = g["nodes"]
-    scene = g["scenes"][g.get("scene", 0)]
-    top = [nodes[i].get("name") for i in scene["nodes"]]
-    check(top == ["root"], f"single top-level node 'root' (got {top})")
-    root = nodes[scene["nodes"][0]]
-    check(all(abs(v) < 1e-6 for v in root.get("translation", [0, 0, 0])), "root at origin")
-    t = sum(tri_count(g, nodes[i]["mesh"]) for i in subtree(g, scene["nodes"][0]) if "mesh" in nodes[i])
-    check(t <= ARENA_BUDGET, f"arena {t} tris (budget {ARENA_BUDGET})")
-    # top surface: max Y (glTF is Y-up) of the platform mesh must be 0 within the walkable disc
-    plat = [i for i, n in enumerate(nodes) if n.get("name") == "arena_platform"]
-    if plat:
-        acc = g["accessors"][g["meshes"][nodes[plat[0]]["mesh"]]["primitives"][0]["attributes"]["POSITION"]]
-        check(abs(acc["max"][1]) < 1e-4, f"arena_platform top at y=0 (max y = {acc['max'][1]:.5f})")
-
-
 if __name__ == "__main__":
     verify_props()
-    verify_arena()
     if errors:
         print(f"\n{len(errors)} check(s) FAILED")
         sys.exit(1)

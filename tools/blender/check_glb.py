@@ -1,7 +1,7 @@
 """Verify exported character GLBs contain the node names the game animates.
 
 Standard library only. Usage (from anywhere):
-    python tools/blender/check_glb.py [name ...]      # default: all 8 characters/enemies
+    python tools/blender/check_glb.py [name ...]      # default: the models the game loads
 Exit code 1 if a file is missing, unparsable, or lacks a required node.
 """
 import json
@@ -69,8 +69,8 @@ PARENTS = {
 # enemies use the hi-poly "medium" tier budgets (see ASSET_SPEC.md "Build quality")
 BUDGET = {"prism_moth": 10000, "bellows_toad": 8000, "strongbox_tortoise": 25000, "grand_carillon": 30000, "kai": 3100, "lyra": 3100, "npc_marta": 3100, "npc_bail": 3100, "npc_poppy": 3100, "npc_shopkeeper": 3100, "cograt": 10000, "slime": 8000, "wisp": 10000, "beetle": 20000,
           "knight": 25000, "golem": 30000}
-ALL = ["kai", "lyra", "knight", "cograt", "slime", "beetle", "wisp", "golem",
-       "prism_moth", "bellows_toad", "strongbox_tortoise", "grand_carillon", "npc_marta", "npc_bail", "npc_poppy", "npc_shopkeeper"]
+# still loaded by the game (src/core/assets.ts KEPT); the others were replaced on 2026-12-25
+ALL = ["golem", "bellows_toad", "strongbox_tortoise", "npc_marta", "npc_poppy", "npc_shopkeeper"]
 # animated nodes whose rest rotation must be identity (unrigged models only)
 NO_ROT_EXEMPT = {"ring_B_tilt"}
 
@@ -169,8 +169,8 @@ def check(name):
 
 def main():
     targets = sys.argv[1:] or ALL
-    # model_npc.py builds all four NPCs in one run
-    targets = [t for n in targets for t in (["npc_marta", "npc_bail", "npc_poppy", "npc_shopkeeper"] if n == "npc" else [n])]
+    # model_npc.py builds the three NPCs in one run
+    targets = [t for n in targets for t in (["npc_marta", "npc_poppy", "npc_shopkeeper"] if n == "npc" else [n])]
     ok_all = True
     for t in targets:
         try:

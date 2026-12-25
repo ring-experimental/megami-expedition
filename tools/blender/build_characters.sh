@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build all character / enemy GLBs (+ previews) and verify their node names.
+# Build the character / enemy GLBs the game still loads from here (+ previews) and verify their node names.
+# The others were replaced on 2026-12-25 (docs/ASSETS.md); their scripts stay for reference and run only when named.
 # Usage (Git Bash, from anywhere):  bash tools/blender/build_characters.sh [name ...]
 # Override the Blender binary with BLENDER=/path/to/blender if needed.
 set -u
@@ -7,7 +8,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 BLENDER="${BLENDER:-/c/Program Files/Blender Foundation/Blender 5.2/blender.exe}"
 MODELS=("$@")
-[ ${#MODELS[@]} -eq 0 ] && MODELS=(kai lyra knight cograt slime beetle wisp golem prism_moth bellows_toad strongbox_tortoise grand_carillon npc)
+[ ${#MODELS[@]} -eq 0 ] && MODELS=(golem bellows_toad strongbox_tortoise npc)
 
 cd "$ROOT" || exit 1
 fail=0

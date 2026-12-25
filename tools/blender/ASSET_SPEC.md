@@ -1,5 +1,11 @@
 # Asset Spec — Megami Expedition (prototype)
 
+> **2026-12-25:** the game now draws everything in the ink style and most models here were replaced (see [docs/ASSETS.md](../../docs/ASSETS.md)).
+> These scripts still build the ones that are left: `golem`, `bellows_toad`, `strongbox_tortoise`, `npc_marta`, `npc_poppy`, `npc_shopkeeper`,
+> `props.glb` (`prop_airship`, `prop_gear_monument`, `prop_pipe_arch`, `prop_vent`) and `props2.glb`. The game repaints their materials on load
+> (`src/gfx/convert.ts`): base colours and the `glow_*` / `jelly_*` prefixes still count, roughness and metalness only tell metal from cloth.
+> Sections about other models are kept for reference.
+
 Theme: **steampunk + magic** (brass/copper/iron machinery, steam, leather & cloth, glowing aether crystals and runes).
 Style: stylized, chunky readable silhouettes, slightly cute proportions (big heads/hands OK).
 Heroes **kai / lyra**: low-poly, flat shaded. **Every other model**: hi-poly, smooth shading with hard edges (see *Build quality*).

@@ -1,5 +1,8 @@
 # Rig Spec — skeletons & skinning (extends ASSET_SPEC.md)
 
+> **2026-12-25:** Kai, Lyra, the cograt, slime, wisp, beetle, knight, prism moth, Grand Carillon and Bail no longer use these rigs
+> (`src/models/`, `tools/heroes/`). The rules below hold for the models listed at the top of [ASSET_SPEC.md](ASSET_SPEC.md).
+
 Rigged models are a skeleton + one skinned mesh with **elbows, knees and secondary-motion chains
 (cloth, hair, scarf, tails, ears)**. Bone names are the ASSET_SPEC node names, which the game's
 procedural animation drives by name.

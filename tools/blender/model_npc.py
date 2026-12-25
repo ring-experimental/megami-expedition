@@ -1,6 +1,7 @@
 """Chapter-1 town NPCs — low-poly, flat shaded, same humanoid skeleton as kai / lyra.
 
-Exports public/models/npc_marta.glb, npc_bail.glb, npc_poppy.glb, npc_shopkeeper.glb (skinned).
+Exports public/models/npc_marta.glb, npc_poppy.glb, npc_shopkeeper.glb (skinned); npc_bail only when named
+(the game now draws Bail with src/models/heroes.ts).
 
     blender -b --factory-startup -P tools/blender/model_npc.py                 # all four
     blender -b --factory-startup -P tools/blender/model_npc.py -- marta poppy  # some of them
@@ -799,5 +800,5 @@ BUILDERS = {"marta": build_marta, "bail": build_bail, "poppy": build_poppy, "sho
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for name in (argv or list(BUILDERS)):
+    for name in (argv or [n for n in BUILDERS if n != "bail"]):
         BUILDERS[name.replace("npc_", "")]()

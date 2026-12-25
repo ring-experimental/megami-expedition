@@ -1,4 +1,6 @@
 node_modules
 dist
-tools/blender/__pycache__
+__pycache__
 tools/blender/previews
+# 원화와 도면 PNG (약 183MB, docs/ART_PROMPTS.md)
+art-src/

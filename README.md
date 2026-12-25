@@ -8,10 +8,13 @@ npm install
 npm run dev        # http://localhost:5173 (포트가 사용 중이면 다음 빈 포트)
 npm run build      # 타입 체크 + 프로덕션 빌드 (dist/)
 npm run preview    # 빌드 결과 확인
-npm run models     # Blender로 모든 3D 모델 재생성 (Blender 5.2 필요, 경로는 BLENDER=... 로 변경)
+npm run models     # 배경 소품: CC0 원본을 받아 public/models를 다시 만듦
+npm run heroes     # 카이·리라·티크 모델을 다시 만듦 (Blender 5.2와 도면 PNG 필요)
+npm run art        # 원화 PNG → public/art의 webp
+npm run models:blender   # 첫 버전에서 남은 모델(골렘 등)을 다시 만듦 (Blender 5.2 필요, 경로는 BLENDER=... 로 변경)
 ```
 
-Node.js 20.19 이상(Vite 7)이 필요합니다.
+Node.js 20.19 이상(Vite 7)이 필요합니다. 모델과 그림은 저장소에 들어 있으므로 게임을 돌리거나 배포할 때는 아래쪽 네 명령이 필요 없습니다.
 
 ## 게임 루프
 
@@ -67,21 +70,32 @@ Node.js 20.19 이상(Vite 7)이 필요합니다.
 
 메뉴(Esc) → 설정 → **그래픽**에서 품질과 자동 해상도를 고릅니다. 설정은 브라우저에 저장됩니다.
 
-| 품질 | 렌더 해상도 상한 | 그림자 | 블룸 | 안티에일리어싱 |
-|---|---|---|---|---|
-| 낮음 | 1.0 MP | 1024 | 끔 | 없음 |
-| 보통 | 2.1 MP (1080p급) | 2048 | 켬 | 없음 |
-| 높음 | 8.3 MP (4K) | 2048 | 켬 | MSAA 4× |
+| 품질 | 렌더 해상도 상한 | 그림자 | 블룸 | 안티에일리어싱 | 국소 조명 | 풀 · 셰이더 세부 |
+|---|---|---|---|---|---|---|
+| 낮음 | 1.0 MP | 1024, 두 프레임마다 | 끔 | 없음 | 5 | 적게 |
+| 보통 | 2.1 MP (1080p급) | 2048 | 켬 | 없음 | 10 | 보통 |
+| 높음 | 8.3 MP (4K) | 2048 | 켬 | MSAA 4× | 10 | 많이 |
 
 - **자동 해상도**: 프레임이 계속 45fps 아래면 렌더 해상도를 100 → 85 → 70 → 55%로 낮추고, 여유가 생기면 다시 올립니다.
 - **내장 그래픽 감지**: 브라우저가 CPU 내장 그래픽으로 실행 중이면 '낮음'으로 시작하고 안내를 띄웁니다. 외장 그래픽카드가 있다면 Windows 설정 → 시스템 → 디스플레이 → 그래픽에서 브라우저를 **고성능**으로 지정하거나 모니터를 그래픽카드에 연결하세요(`chrome://gpu`의 GL_RENDERER로 확인).
 - 일시정지 중에는 3D를 다시 그리지 않습니다.
 
-개발 시 지켜야 할 렌더링 규칙:
-- **씬에 `THREE.PointLight`를 추가하지 마세요.** 조명 개수가 바뀌면 모든 셰이더가 재컴파일되어 수백 ms~수 초 멈춥니다. 국소 조명은 `fx.lights.add(new FakeLight(...))`(fx/fakeLights.ts)를 씁니다.
+### 그림체
+
+초상 일러스트와 3D 장면이 한 그림처럼 보이도록 모든 것을 **잉크 그림체**로 그립니다: 먹 외곽선, 두 단계 셀 음영과 펜 해칭, 띠 모양으로 번쩍이는 황동.
+
+- 재질은 `src/gfx/ink.ts`의 셋뿐입니다: `inkMat`(대부분), `glassMat`(유리 · 젤리), `glowMat`(빛나는 것). `MeshStandardMaterial`은 쓰지 않습니다.
+- 외곽선은 모델을 부풀린 뒤집힌 껍질입니다. `inkMesh`(gfx/geo.ts)나 `model`(gfx/models.ts)로 만들면 함께 붙습니다.
+- 색은 톤 매핑 없이 그대로 나갑니다. 색 보정, 블룸, 종이 결은 `src/gfx/post.ts`의 마지막 단계에서 합니다.
+- 하늘, 안개, 햇빛, 주변광은 장소와 시각마다의 `LOOK`(gfx/sky.ts) 하나로 정합니다.
+
+### 개발 시 지켜야 할 렌더링 규칙
+
+- **씬에 `THREE.PointLight`를 추가하지 마세요.** 조명 개수가 바뀌면 셰이더가 재컴파일되어 수백 ms~수 초 멈춥니다. 국소 조명은 `fx.lights.add(new FakeLight(...))`(fx/fakeLights.ts)를 씁니다. 진짜 조명은 씬마다 그림자를 드리우는 햇빛 하나(`Sky`)입니다.
 - 셰이더는 로딩 화면에서 미리 컴파일됩니다(`Game.warmUp`). 새 모델·이펙트 종류를 추가하면 warm-up에도 넣어야 첫 사용 때 끊기지 않습니다.
 - 이펙트 재질은 `dispose()`하지 않습니다(셰이더 프로그램이 해제되어 다음 사용 때 다시 컴파일됨).
-- 모델의 단색 재질 조각들은 로딩 시 하나로 합쳐집니다(core/assets.ts `mergePrimitives`: 색 → 버텍스 컬러, 거칠기/금속성 → `pbr` 속성). 복제한 재질에는 `patchMaterial()`이 적용돼야 합니다.
+- 화면은 `Game.draw(view)`로만 그립니다. 그림자 갱신, 공유 유니폼(`G`), 가짜 조명, 후처리가 거기에 묶여 있습니다.
+- 품질에 따라 달라지는 것은 유니폼(`G.uQ`)과 인스턴스 수로 조절합니다. 재질을 바꾸면 다시 컴파일됩니다.
 
 ## 콘텐츠
 
@@ -111,7 +125,8 @@ Node.js 20.19 이상(Vite 7)이 필요합니다.
 | 멈춘 시계탑 내부 | 기관실과 종루(리프트로 연결). 보스 그란 카리용 |
 
 - 메뉴: 수첩(목표 · 의뢰 · 친밀도) · 파티 편성 · 부품 · 공방 · 몬스터 도감 · 소지품 · 저장 · 설정 · 조작법
-- 3D 모델: 카이·리라·NPC는 로우폴리 플랫 셰이딩, 몬스터·소품·전투 아레나는 하이폴리 스무스 셰이딩
+- 3D 모델: 모두 잉크 그림체. 카이·리라·티크는 설정화를 도면 삼아 만든 모델(표정, 손가락, 흔들리는 옷자락과 머리카락), 배경은 CC0 에셋을 고친 것, 나머지 기령은 코드로 만든 것입니다. 출처와 대응표: [docs/ASSETS.md](docs/ASSETS.md)
+- 전투 무대 5곳: 평원 · 결정 숲 · 굴뚝 · 기관실 · 종루. 싸움이 난 자리에 맞춰 바뀝니다.
 
 ## 구조
 
@@ -121,11 +136,20 @@ src/
   game/   game.ts            렌더러·후처리·모드 전환·루프·셰이더 warm-up
           state.ts           파티·인벤토리·영입·경험치
           graphics.ts        그래픽 품질 프리셋 · 자동 해상도 · 내장 그래픽 감지
-  core/   assets.ts          GLB 로드·복제·재질 조각 병합   input.ts  키보드/마우스/게임패드
+  core/   assets.ts          게임의 id → 모델(ACTORS, KEPT)   input.ts  키보드/마우스/게임패드
           audio.ts           WebAudio 합성 효과음            timeline.ts  전투 연출용 게임 시간 스케줄러
   field/  field.ts player.ts fieldEnemy.ts terrain.ts
   battle/ battle.ts bunit.ts battleUI.ts timing.ts(패링·QTE 판정) negotiation.ts
-  anim/   rig.ts             스켈레톤 본(이름 기반) 절차적 애니메이션 + 옷자락·꼬리 2차 모션
+          stage.ts           전투 무대 5곳(바닥 · 풀 · 소품 · 조명)
+  gfx/    ink.ts             잉크 재질(셀 음영 · 해칭 · 외곽선)과 공유 유니폼 G
+          sky.ts             하늘 · 안개 · 햇빛 · 그림자   post.ts  블룸과 마지막 색 단계
+          models.ts heroes.ts load.ts   배경 GLB / 인물 GLB(가까이·멀리 면 전환) 불러오기
+          convert.ts         첫 버전 GLB의 재질을 잉크로 바꿈   geo.ts  코드로 모양을 만드는 도구
+  models/ actor.ts hero.ts heroes.ts   뼈대와 자세(카이 · 리라 · 바일)   face.ts 표정   springs.ts 옷자락·머리카락
+          creatures.ts       톱니쥐 · 젤리 · 위스프 · 딱정벌레 · 나방 · 기사 · 카리용
+          props.ts           배경 소품과 시계탑 조립
+  anim/   actorAnim.ts       게임의 동작 이름 → models/의 자세(makeAnim이 알맞은 쪽을 고름)
+          rig.ts             첫 버전 GLB용 절차적 애니메이션(본 이름 기반) + 2차 모션
   data/   units.ts skills.ts items.ts negotiation.ts parts.ts fusion.ts types.ts   ← 밸런스/콘텐츠는 여기서 수정
           zones/             지역 4개(소품 · 상자 · 스폰 · 게이트 · NPC · 조사 지점 · 하늘)
   story/  story.ts           스토리 엔진(대사 · 플래그 · 보상 · 스토리 전투 · 목표 추적)
@@ -133,19 +157,23 @@ src/
   game/   save.ts            세이브 슬롯(localStorage)
   fx/     effects.ts         파티클·일회성 이펙트(공유 지오메트리)
           fakeLights.ts      PointLight 대체 셰이더 조명(고정 크기 배열 → 재컴파일 없음)
-          environment.ts     하늘·원경·부유 입자
   ui/     ui.ts fieldHud.ts menus.ts art.ts(2D 에셋 연결) glyph.ts(키/패드 버튼 표기) padNav.ts(메뉴 패드 내비게이션) controlsHelp.ts
           dialogue.ts        필드 대화창(초상 · 선택지)
-tools/blender/               Blender 5.2 모델 생성·리깅 스크립트
-  ASSET_SPEC.md, RIG_SPEC.md 모델 ↔ 게임 코드 규약(노드/본 이름, 피벗, 폴리곤 예산)
-  model_<name>.py            캐릭터·몬스터·아레나 (build_characters.sh / build_env.sh 로 일괄 빌드)
-  model_props.py             props.glb 조립기 ← props_{nature,steam,small,clocktower,airship}.py
-  hp_helpers.py 외           공용 헬퍼 (베벨·스무스+하드엣지·버텍스 AO·GLB export·EEVEE 프리뷰)
-  check_glb.py, verify_env.py  내보낸 GLB의 노드·본·폴리곤 검사
-  previews/                  렌더 프리뷰 출력 (로컬 전용, git 미포함)
-public/models/*.glb          생성된 모델
+tools/
+  fetch-models.mjs process-models.mjs models/   CC0 원본 → 배경 소품 GLB
+  heroes/                    카이·리라·티크 모델 제작(Blender 5.2 스크립트 + GLB 묶기)
+  process-art.mjs            원화 PNG → webp
+  blender/                   첫 버전 모델의 생성·리깅 스크립트. 지금은 남은 모델(골렘 · 두꺼비 · 거북 · NPC · props)만 씀
+    ASSET_SPEC.md, RIG_SPEC.md 모델 ↔ 게임 코드 규약(노드/본 이름, 피벗, 폴리곤 예산)
+    build_characters.sh, build_env.sh   일괄 빌드
+    check_glb.py, verify_env.py  내보낸 GLB의 노드·본·폴리곤 검사
+    previews/                렌더 프리뷰 출력 (로컬 전용, git 미포함)
+public/models/               배경 소품과 첫 버전 모델
+public/heroes/               카이·리라·티크와 무기
 public/art/                  2D 에셋 (아래 참고)
-docs/2D_ASSET_PROMPTS.md     2D 에셋 목록·생성 프롬프트
+docs/ASSETS.md               모델의 출처·라이선스·대응표·다시 만드는 법
+docs/ART_PROMPTS.md          새 그림의 프롬프트
+docs/2D_ASSET_PROMPTS.md     2D 에셋 목록·규격, 남은 옛 그림의 프롬프트
 ```
 
 ### 개발용 콘솔 (`npm run dev`에서만)
@@ -161,11 +189,18 @@ await dbg.step(1, true)                  // 1초 진행 후 렌더
 
 ## 2D 에셋
 
-43개 2D 에셋(로고 · 초상화 · 아이콘)이 `public/art/`에 들어 있습니다. 챕터 1 신규 캐릭터 10명의 초상화는 아직 없어 이니셜로 대체되며, 프롬프트는 [docs/2D_ASSET_PROMPTS.md](docs/2D_ASSET_PROMPTS.md) §9에 있습니다. 파일을 정해진 이름으로 교체·추가하면 자동 적용되고(개발 서버 자동 새로고침), 파일이 없으면 이니셜/이모지로 대체됩니다.
-용도·생김새·파일명·이미지 생성 프롬프트는 [docs/2D_ASSET_PROMPTS.md](docs/2D_ASSET_PROMPTS.md)에 있습니다.
+`public/art/`에 그림 90장이 들어 있습니다. 63장은 2026년 12월에 잉크 그림체로 새로 그린 것이고, 나머지는 첫 버전에서 남은 것입니다. 모두 **AI로 생성한 이미지**입니다.
+파일을 정해진 이름으로 교체·추가하면 자동 적용되고(개발 서버 자동 새로고침), 파일이 없으면 이니셜/이모지로 대체됩니다.
+목록·규격은 [docs/2D_ASSET_PROMPTS.md](docs/2D_ASSET_PROMPTS.md), 새 그림의 프롬프트는 [docs/ART_PROMPTS.md](docs/ART_PROMPTS.md)에 있습니다.
 
 | 경로 | 용도 |
 |---|---|
-| `public/art/ui/logo.png` | 타이틀 로고 |
-| `public/art/portraits/<id>.png` (+ `_happy`, `_angry`) | 파티 카드 · 턴 순서 · 협상 대화창 · 메뉴 초상화 / 협상 반응 표정 |
+| `public/art/ui/` | 타이틀 로고 · 로딩 화면의 키 아트 · 잉크 붓 획과 얼룩 · 깃털 · 톱니 링 |
+| `public/art/portraits/<id>` (+ `_happy`, `_angry`, `cutin_<id>`) | 파티 카드 · 턴 순서 · 필드 대화 · 협상 · 도감 초상화 / 반응 표정 / 컷인 |
 | `public/art/icons/cmd_*`, `item_*`, `el_*`, `st_*` | 전투 커맨드 · 아이템 · 속성 · 상태이상 아이콘 |
+| `public/art/stills/` | 챕터 1의 이야기 스틸 4장 |
+| `public/art/scene/` | 3D 장면에 쓰는 하늘 · 땅 무늬 · 바닥 문양 · 문자판 · 나방 날개 |
+
+## 출처
+
+배경 모델은 Poly Haven과 Poly Pizza의 **CC0** 에셋을 고친 것입니다. 원본과 만든 사람은 [docs/ASSETS.md](docs/ASSETS.md#배경-소품의-출처)에 있습니다.

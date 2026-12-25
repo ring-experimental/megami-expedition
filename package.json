@@ -8,14 +8,22 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "models": "bash tools/blender/build_characters.sh && bash tools/blender/build_env.sh"
+    "art": "node tools/process-art.mjs",
+    "models": "node tools/fetch-models.mjs && node tools/process-models.mjs",
+    "heroes": "node tools/heroes/build.mjs",
+    "models:blender": "bash tools/blender/build_characters.sh && bash tools/blender/build_env.sh"
   },
   "dependencies": {
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@types/node": "^24.19.2",
     "@types/three": "^0.188.0",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
     "typescript": "5.9",
     "vite": "^7.3.7"
   }

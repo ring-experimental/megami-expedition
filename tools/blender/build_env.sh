@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Build environment models (props.glb, arena.glb) and verify their node structure.
+# Build the environment models the game still loads from here (props.glb, props2.glb) and verify their node structure.
 #   bash tools/blender/build_env.sh             # export + overview previews
-#   bash tools/blender/build_env.sh --previews  # also per-prop / extra arena previews
+#   bash tools/blender/build_env.sh --previews  # also per-prop previews
 # Override the Blender path with BLENDER=/path/to/blender.
 set -euo pipefail
 
@@ -11,7 +11,7 @@ BLENDER="${BLENDER:-/c/Program Files/Blender Foundation/Blender 5.2/blender.exe}
 PY="${PYTHON:-python}"
 
 cd "$ROOT"
-for script in model_props.py model_props2.py model_arena.py; do
+for script in model_props.py model_props2.py; do
   echo "=== $script"
   log="$("$BLENDER" -b --factory-startup -P "tools/blender/$script" -- "$@" 2>&1)" || true
   echo "$log" | grep -E '^\[(tris|export|preview)\]' || true

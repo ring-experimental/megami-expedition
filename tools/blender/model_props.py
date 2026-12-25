@@ -1,4 +1,7 @@
-"""props.glb — all environment props as top-level nodes (see ASSET_SPEC.md, "props.glb").
+"""props.glb — environment props as top-level nodes (see ASSET_SPEC.md, "props.glb").
+
+Only the props in LIVE are exported; the rest were replaced by public/models/{lamp,rest,chest,...}.glb
+on 2026-12-25 (docs/ASSETS.md) and can still be previewed here.
 
 The builders live in group modules so several people/agents can work on them in parallel:
     props_nature.py      prop_crystal, prop_rock_a, prop_rock_b, prop_tree, prop_tree_b, prop_bush
@@ -29,6 +32,7 @@ from env_helpers import tree_bbox  # noqa: E402
 import hp_helpers as hp  # noqa: E402
 
 GROUPS = ["nature", "steam", "small", "clocktower", "airship"]
+LIVE = {"prop_airship", "prop_gear_monument", "prop_pipe_arch", "prop_vent"}
 
 
 def setup_shared_mats():
@@ -103,6 +107,8 @@ def main():
     x = 0.0
     total = 0
     for name, fn, _, budget in entries:
+        if name not in LIVE:
+            continue
         root = fn()
         bpy.context.view_layer.update()
         mins, maxs = tree_bbox(root)
