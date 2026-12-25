@@ -7,7 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 
-const ALL = ['kai', 'kai_sword', 'lyra', 'lyra_staff', 'tick', 'bail', 'marta', 'poppy', 'keeper', 'knight', 'knight_axe', 'carillon', 'beetle', 'wisp', 'moth', 'jelly'];
+const ALL = ['kai', 'kai_sword', 'lyra', 'lyra_staff', 'tick', 'bail', 'marta', 'poppy', 'keeper', 'knight', 'knight_axe', 'carillon', 'beetle', 'wisp', 'moth', 'tortoise', 'toad', 'golem'];
 const names = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 for (const n of names) if (!ALL.includes(n)) throw new Error(`모르는 이름입니다: ${n} (${ALL.join(', ')})`);
 const OUT = 'node_modules/.cache/heroes';

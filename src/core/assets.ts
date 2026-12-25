@@ -9,8 +9,9 @@ import { skyTextures } from '../gfx/sky';
 import { loadTiles, tileTex } from '../gfx/tiles';
 import type { Actor } from '../models/actor';
 import { Beetle, Carillon, CogRat, Jelly, Knight, Moth, Wisp } from '../models/creatures';
-import { Bail, Kai, Lyra, MARTA, Villager } from '../models/heroes';
+import { Bail, Kai, Lyra, MARTA, POPPY, Villager } from '../models/heroes';
 import { PROP_NAMES, hasProp, makeProp } from '../models/props';
+import { Tortoise } from '../models/tortoise';
 
 /** Everything that stands in a scene as a unit or an NPC. */
 export const MODEL_NAMES = ['kai', 'lyra', 'knight', 'cograt', 'slime', 'beetle', 'wisp', 'golem',
@@ -31,12 +32,14 @@ const ACTORS: Partial<Record<ModelName, { make: () => Actor; scale: number }>> =
   beetle: { make: () => new Beetle(), scale: 0.78 },
   wisp: { make: () => new Wisp(), scale: 1.05 },
   prism_moth: { make: () => new Moth(), scale: 0.95 },
+  strongbox_tortoise: { make: () => new Tortoise(), scale: 1 },
   grand_carillon: { make: () => new Carillon(), scale: 0.95 },
   npc_bail: { make: () => new Bail(), scale: 1.09 },
   npc_marta: { make: () => new Villager('marta', MARTA), scale: 1.12 },
+  npc_poppy: { make: () => new Villager('poppy', POPPY), scale: 0.804 },
 };
 /** The first version's GLBs that have no new counterpart yet, repainted in ink on load (gfx/convert.ts). */
-const KEPT = ['golem', 'bellows_toad', 'strongbox_tortoise', 'npc_poppy', 'npc_shopkeeper', 'props', 'props2'] as const;
+const KEPT = ['golem', 'bellows_toad', 'npc_shopkeeper', 'props', 'props2'] as const;
 const kept = new Map<string, THREE.Object3D>();
 
 /** Worn brass and iron over the repainted GLBs; `see` props open up when they hide the player. */

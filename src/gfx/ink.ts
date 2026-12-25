@@ -74,6 +74,7 @@ vec3 fakeLights2(vec3 base, vec3 N, vec3 P, float step){
 }
 vec3 fakeLights(vec3 base, vec3 N, vec3 P){ return fakeLights2(base, N, P, .55); }
 // NO: 무늬를 붙일 면을 고르는 법선, bias: 빛을 덜 받는 자리(음수)
+float gSpec = .9;   // 금속에 맺히는 해의 세기 (인물 재질은 uSpec으로 정한다)
 vec3 inkShade2(vec3 base, vec3 N, vec3 V, vec3 P, vec3 O, vec3 NO, vec4 mat, float shadow, float dens, float bias){
   float metal = mat.x, glow = mat.y, ha = mat.z;
   float ndl = dot(N, uSun) + bias;
@@ -104,7 +105,7 @@ vec3 inkShade2(vec3 base, vec3 N, vec3 V, vec3 P, vec3 O, vec3 NO, vec4 mat, flo
     vec3 m = base*env*(.74 + .62*b1 + .95*b2 - .34*d1);
     vec3 H = normalize(uSun+V);
     float sp = pow(max(dot(N,H),0.), 70.);
-    m += uSunCol*smoothstep(.45,.55,sp)*lit*.9;
+    m += uSunCol*smoothstep(.45,.55,sp)*lit*gSpec;
     m = mix(m, sh*.4, hz*.35);
     col = mix(col, m, metal);
   }
@@ -235,7 +236,7 @@ vec3 tile(vec2 q, float k){ vec3 t = texture(uTile, vec3(q,k)).rgb; return t*t*3
 uniform sampler2D uMap; varying vec2 vUv;
 #endif
 #ifdef HERO
-uniform sampler2D uAux; uniform sampler2D uFace; uniform vec2 uFace2; uniform float uGlow; uniform float uOut; uniform vec4 uHot; varying vec3 vNO; varying vec3 vFace;
+uniform sampler2D uAux; uniform sampler2D uFace; uniform vec2 uFace2; uniform float uGlow; uniform float uOut; uniform float uSpec; uniform vec4 uHot; varying vec3 vNO; varying vec3 vFace;
 #endif
 #include <common>
 #include <packing>
@@ -300,7 +301,7 @@ void main(){
   m.y *= uLit;
   #ifdef HERO
     // 그늘 자리·해칭·발광 그림과, 얼굴에 붙이는 입 그림(표정마다 한 칸)
-    vec3 ax = texture2D(uAux, vUv).rgb; float bias = (ax.r-1.)*1.15, gl = ax.b*uGlow; m.z *= ax.g; m.y += gl;
+    vec3 ax = texture2D(uAux, vUv).rgb; float bias = (ax.r-1.)*1.15, gl = ax.b*uGlow; m.z *= ax.g; m.y += gl; gSpec = uSpec;
     base = mix(base, uHot.rgb, uHot.a*clamp(gl,0.,1.)); base *= 1.-uOut*.9*smoothstep(.02,.16,ax.b);
     if(vFace.z>0. && vFace.x>0. && vFace.x<1. && vFace.y>0. && vFace.y<1.){
       vec4 f = texture2D(uFace, (uFace2+vec2(clamp(vFace.x,.004,.996), 1.-clamp(vFace.y,.004,.996)))*vec2(.25,.5));
@@ -403,7 +404,7 @@ export function inkMat(o: InkOpts = {}): InkMat {
   if (o.mat) defines.UMAT = 1;
   if (o.see) defines.SEE = 1;
   if (o.hero) defines.HERO = 1;
-  const hero = o.hero && { uAux: { value: o.hero.aux }, uFace: { value: o.hero.face ?? null }, uFBox: { value: new THREE.Vector4(...((o.hero.box ?? [9, 9, 10, 10]) as [number, number, number, number])) }, uPS: { value: o.hero.ps }, uFace2: { value: new THREE.Vector2() }, uGlow: { value: 1 }, /* 빛나던 곳이 꺼져 어두워진 정도 */ uOut: { value: 0 }, /* 달아오르는 색(알파는 세기) */ uHot: { value: new THREE.Vector4(0, 0, 0, 0) } };
+  const hero = o.hero && { uAux: { value: o.hero.aux }, uFace: { value: o.hero.face ?? null }, uFBox: { value: new THREE.Vector4(...((o.hero.box ?? [9, 9, 10, 10]) as [number, number, number, number])) }, uPS: { value: o.hero.ps }, uFace2: { value: new THREE.Vector2() }, uGlow: { value: 1 }, /* 빛나던 곳이 꺼져 어두워진 정도 */ uOut: { value: 0 }, uSpec: { value: 0.9 }, /* 달아오르는 색(알파는 세기) */ uHot: { value: new THREE.Vector4(0, 0, 0, 0) } };
   const body = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, lights: true, vertexColors: !o.plain, side: o.side ?? (o.cut ? THREE.DoubleSide : THREE.FrontSide),
     defines, alphaToCoverage: !!o.cut,

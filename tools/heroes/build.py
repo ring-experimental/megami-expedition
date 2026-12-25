@@ -56,7 +56,8 @@ def prop(name, mod, parts='parts', sheets='sheets', painter=None, size=1024, dis
     gr, nd, ms = {}, getattr(M, 'NODES', {}), {}
     for p in P:
         k = getattr(p, 'node', name)
-        for s in (0, 1) if p.mirror else (0,): gr.setdefault(k[:-1] + 'R' if s and k[-1] == 'L' and k in nd else k, []).append((p, s))
+        if p.mirror and k[-1] == 'L' and k in nd: gr.setdefault(k, []).append((p, 0)); gr.setdefault(k[:-1] + 'R', []).append((p, 1))
+        else: gr.setdefault(k, []).append(p)
     for k, ps in gr.items():
         m = ms[k] = rig.merge(ps, None, at.size)
         if k in nd: c, R = nd[k]; m['pos'] = (m['pos'] - c) @ R; m['nrm'] = m['nrm'] @ R; m['on'] = np.c_[m['on'][:, :3] @ R, m['on'][:, 3]]
@@ -68,6 +69,7 @@ JOBS = {
     'marta': lambda: figure('marta', .14), 'poppy': lambda: figure('poppy', .12), 'keeper': lambda: figure('keeper', .14),
     'kai_sword': lambda: prop('kai_sword', 'kai', 'sword_parts', 'sword_sheets', 'Sword'), 'lyra_staff': lambda: prop('lyra_staff', 'lyra_staff', painter='Staff'),
     'knight': lambda: figure('knight', .12), 'knight_axe': lambda: prop('knight_axe', 'knight_axe', painter='Axe'), 'carillon': lambda: prop('carillon', 'carillon', size=2048, dist=.30), 'beetle': lambda: prop('beetle', 'beetle', size=2048, dist=.12),
-    'wisp': lambda: prop('wisp', 'wisp', size=1024, dist=.10), 'moth': lambda: prop('moth', 'moth', size=1024, dist=.10), 'jelly': lambda: prop('jelly', 'jelly', size=1024, dist=.10),
+    'wisp': lambda: prop('wisp', 'wisp', size=1024, dist=.10), 'moth': lambda: prop('moth', 'moth', size=1024, dist=.10),
+    'tortoise': lambda: prop('tortoise', 'tortoise', size=2048, dist=.14), 'toad': lambda: prop('toad', 'toad', size=2048, dist=.12), 'golem': lambda: figure('golem', .14),
 }
 for n in NAMES: t = time.time(); JOBS[n](); print('[인물] %s %.0f초' % (n, time.time() - t), flush=True)
