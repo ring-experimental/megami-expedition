@@ -6,6 +6,7 @@ import { inkMat, type InkMat } from '../gfx/ink';
 import { loadGltf } from '../gfx/load';
 import { PART_FILES, loadParts, metalTex } from '../gfx/models';
 import { skyTextures } from '../gfx/sky';
+import { loadTiles, tileTex } from '../gfx/tiles';
 import type { Actor } from '../models/actor';
 import { Beetle, Carillon, CogRat, Jelly, Knight, Moth, Wisp } from '../models/creatures';
 import { Bail, Kai, Lyra, MARTA, Villager } from '../models/heroes';
@@ -39,25 +40,26 @@ const KEPT = ['golem', 'bellows_toad', 'strongbox_tortoise', 'npc_poppy', 'npc_s
 const kept = new Map<string, THREE.Object3D>();
 
 /** Worn brass and iron over the repainted GLBs; `see` props open up when they hide the player. */
-const keptMat = (o: { see?: boolean; line?: number }) => inkMat({ dens: 6, line: 2.2, tri: metalTex(), triS: 0.42, triK: 0.85, triM: true, side: THREE.DoubleSide, ...o });
+const keptMat = (o: { see?: boolean; line?: number; tiles?: THREE.DataArrayTexture }) => inkMat({ dens: 6, line: 2.2, tri: metalTex(), triS: 0.42, triK: 0.85, triM: true, side: THREE.DoubleSide, ...o });
 
 export async function loadModels(renderer: THREE.WebGLRenderer, onProgress: (done: number, total: number) => void) {
   let done = 0;
-  const total = KEPT.length + PART_FILES.length + HEROES.length;
+  const total = KEPT.length + PART_FILES.length + HEROES.length + 1;
   const step = () => onProgress(++done, total);
   skyTextures();
   await Promise.all([
     loadParts(renderer, step),
     loadHeroes(renderer, step),
+    loadTiles(renderer).then(step),
     ...KEPT.map(async (name) => {
-      kept.set(name, inkScene(await loadGltf(`./models/${name}.glb`)));
+      kept.set(name, inkScene(await loadGltf(`./models/${name}.glb`), name.startsWith('props')));
       step();
     }),
   ]);
-  const props = keptMat({ see: true });
+  const props = keptMat({ see: true, tiles: tileTex() });
   for (const f of ['props', 'props2']) dress(kept.get(f)!, props);
   // Pippe is somebody to talk to, not scenery: no holes in the organ
-  dress(kept.get('props2')!.getObjectByName('prop_organ')!, keptMat({}));
+  dress(kept.get('props2')!.getObjectByName('prop_organ')!, keptMat({ tiles: tileTex() }));
 }
 
 /**

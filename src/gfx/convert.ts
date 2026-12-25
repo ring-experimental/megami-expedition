@@ -8,18 +8,19 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { C } from './geo';
 import type { InkMat } from './ink';
+import { layTiles } from './tiles';
 
 /** 새 모델과 나란히 섰을 때 같은 재료로 보이게 바꿔 칠하는 색 */
 const PALETTE: Record<string, string> = {
   brass: C.brass, brass_dark: C.brassDk, copper: C.copper, iron: C.iron, steel: C.steel, black: C.ink, leather: C.leather, cloth_cream: C.cream,
-  stone: C.stone, stone_dark: '#756a58', wood: C.wood, patina: C.patina, glass: '#9fc3c8',
+  stone: C.stone, stone_dark: '#756a58', wood: C.wood, patina: C.patina, glass: '#9fc3c8', twn_loco: '#383a41', twn_black_iron: '#3a393f', twn_iron: '#46423f',
 };
 /** 빛나는 정도. 이름의 앞부분으로 찾는다 */
 const GLOW: [string, number][] = [['glow_twn_window', 0.42], ['glow_', 0.8], ['jelly_', 0.3], ['glass', 0.12]];
 
 const _c = new THREE.Color();
 /** 조각 하나의 정점 속성을 잉크 재질이 읽는 꼴로 적는다 */
-function paint(src: THREE.BufferGeometry, m: THREE.MeshStandardMaterial) {
+function paint(src: THREE.BufferGeometry, m: THREE.MeshStandardMaterial, tiles: boolean) {
   const g = new THREE.BufferGeometry(), n = src.attributes.position.count, a = src.attributes;
   const copy = (k: string, size: number, arr: Float32Array | Uint16Array) => {
     if (!a[k]) return;
@@ -43,7 +44,7 @@ function paint(src: THREE.BufferGeometry, m: THREE.MeshStandardMaterial) {
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aMat', new THREE.BufferAttribute(mat, 4));
-  return g;
+  return tiles ? layTiles(g, name) : g;
 }
 /** 외곽선용 법선: 같은 자리의 법선을 평균 내어 모서리가 벌어지지 않게 한다 */
 function outline(g: THREE.BufferGeometry) {
@@ -66,8 +67,8 @@ function outline(g: THREE.BufferGeometry) {
 }
 
 const isId = (o: THREE.Object3D) => o.position.lengthSq() === 0 && o.quaternion.w === 1 && o.scale.x === 1 && o.scale.y === 1 && o.scale.z === 1;
-/** 장면 하나를 통째로 바꾼다. 재질은 비워 두고(dress가 입힌다) 형상만 만든다 */
-export function inkScene({ scene, parser }: GLTF) {
+/** 장면 하나를 통째로 바꾼다. 재질은 비워 두고(dress가 입힌다) 형상만 만든다. tiles면 재료 그림도 편다 */
+export function inkScene({ scene, parser }: GLTF, tiles = false) {
   const groups = new Map<string, THREE.Mesh[]>();
   scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
@@ -77,7 +78,7 @@ export function inkScene({ scene, parser }: GLTF) {
     groups.set(key, [...(groups.get(key) ?? []), o]);
   });
   for (const list of groups.values()) {
-    const g = list.length > 1 ? mergeGeometries(list.map((m) => paint(m.geometry, m.material as THREE.MeshStandardMaterial)))! : paint(list[0].geometry, list[0].material as THREE.MeshStandardMaterial);
+    const g = list.length > 1 ? mergeGeometries(list.map((m) => paint(m.geometry, m.material as THREE.MeshStandardMaterial, tiles)))! : paint(list[0].geometry, list[0].material as THREE.MeshStandardMaterial, tiles);
     outline(g);
     g.computeBoundingSphere();
     const [first, ...rest] = list;

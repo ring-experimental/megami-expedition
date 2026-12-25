@@ -155,6 +155,9 @@ attribute vec4 aMat;
 #ifdef MAP
 varying vec2 vUv;
 #endif
+#ifdef TILES
+attribute vec4 aTex; varying vec4 vTex;
+#endif
 #ifdef HERO
 attribute vec4 aON; varying vec3 vNO; varying vec3 vFace; uniform vec4 uFBox; uniform float uPS;
 #endif
@@ -202,6 +205,9 @@ void main(){
   #ifdef MAP
     vUv = uv;
   #endif
+  #ifdef TILES
+    vTex = aTex;
+  #endif
   #ifdef USE_COLOR
     vCol = color;
   #else
@@ -220,6 +226,10 @@ varying vec3 vCol; varying vec4 vMat; varying vec3 vN; varying vec3 vP; varying 
 uniform vec3 uFlash; uniform float uFlashK; uniform float uDis; uniform vec3 uTint; uniform float uTintK; uniform float uDens; uniform float uLit;
 #ifdef TRI
 uniform sampler2D uTri; uniform float uTriS; uniform float uTriK;
+#endif
+#ifdef TILES
+uniform highp sampler2DArray uTile; varying vec4 vTex;
+vec3 tile(vec2 q, float k){ vec3 t = texture(uTile, vec3(q,k)).rgb; return t*t*3.; }
 #endif
 #ifdef MAP
 uniform sampler2D uMap; varying vec2 vUv;
@@ -263,6 +273,17 @@ void main(){
   #ifdef MAP
     base *= tx.rgb;
   #endif
+  #ifdef TILES
+    // 재료 그림 (gfx/tiles.ts): 면에 펴 붙였거나 세 방향에서 비춘다
+    // 번호와 방법은 삼각형마다 하나라 갈라 읽어도 밉 단계가 어긋나지 않는다
+    float tk = floor(vTex.z+.5)-1.;
+    if(tk>-.5){
+      if(vTex.w>.5){
+        vec3 tw = pow(abs(N),vec3(4.)), to = vO*vTex.x; tw/=tw.x+tw.y+tw.z;
+        base *= tile(to.zy,tk)*tw.x + tile(to.xz,tk)*tw.y + tile(to.xy,tk)*tw.z;
+      } else base *= tile(vTex.xy,tk);
+    } else {
+  #endif
   #ifdef TRI
     vec3 w = pow(abs(N),vec3(4.)); w/=w.x+w.y+w.z;
     vec3 t = texture2D(uTri,vO.zy*uTriS).rgb*w.x + texture2D(uTri,vO.xz*uTriS).rgb*w.y + texture2D(uTri,vO.xy*uTriS).rgb*w.z;
@@ -271,6 +292,9 @@ void main(){
     #else
     base = mix(base, base*t*2.6, uTriK*(1.-vMat.y)*step(.5,vMat.w));
     #endif
+  #endif
+  #ifdef TILES
+    }
   #endif
   float sh = getShadowMask()*cloudShade(vP);
   m.y *= uLit;
@@ -354,7 +378,7 @@ void main(){
   gl_FragColor = vec4(mix(uInk,uFogCol,clamp(f,0.,1.)*.92),1.);
 }`;
 
-export type InkOpts = { sway?: number; dens?: number; line?: number; ink?: string; side?: THREE.Side; tri?: THREE.Texture; triS?: number; triK?: number; /** 금속에도 무늬를 입힌다 */ triM?: boolean;
+export type InkOpts = { sway?: number; dens?: number; line?: number; ink?: string; side?: THREE.Side; tri?: THREE.Texture; triS?: number; triK?: number; /** 금속에도 무늬를 입힌다 */ triM?: boolean; /** 재료 그림 묶음 (gfx/tiles.ts, 정점 속성 aTex) */ tiles?: THREE.DataArrayTexture;
   /** UV로 입히는 그림. 알파는 금속도, cut이면 투명도 */ map?: THREE.Texture; cut?: boolean; /** 정점 속성 대신 재질 하나로 정하는 [금속, 발광, 해칭] */ mat?: [number, number, number]; /** 정점 색이 없는 모델 */ plain?: boolean;
   /** 주인공을 가리면 망점으로 비운다 */ see?: boolean; /** 만든 인물(gfx/heroes.ts): 그늘·발광 그림과 표정 그림 */ hero?: HeroTex };
 export type HeroTex = { aux: THREE.Texture; face?: THREE.Texture | null; /** 얼굴 그림이 덮는 상자 */ box?: number[]; /** 양자화한 자리의 배율 */ ps: number };
@@ -368,11 +392,12 @@ export function inkMat(o: InkOpts = {}): InkMat {
     uFlash: { value: new THREE.Color('#fff3d0') }, uFlashK: { value: 0 }, uDis: { value: 0 }, uTint: { value: new THREE.Color('#ffffff') }, uTintK: { value: 0 },
     uDens: { value: o.dens ?? 9 }, uSway: { value: o.sway ?? 0 }, uLit: { value: 1 },
     uTri: { value: o.tri ?? null }, uTriS: { value: o.triS ?? 0.2 }, uTriK: { value: o.triK ?? 1 },
-    uMap: { value: o.map ?? null }, uMat: { value: new THREE.Vector4(...(o.mat ?? [0, 0, 1]), 0) },
+    uMap: { value: o.map ?? null }, uTile: { value: o.tiles ?? null }, uMat: { value: new THREE.Vector4(...(o.mat ?? [0, 0, 1]), 0) },
   };
   const defines: Record<string, number> = {};
   if (o.tri) defines.TRI = 1;
   if (o.triM) defines.TRIM = 1;
+  if (o.tiles) defines.TILES = 1;
   if (o.map) defines.MAP = 1;
   if (o.cut) defines.CUT = 1;
   if (o.mat) defines.UMAT = 1;
