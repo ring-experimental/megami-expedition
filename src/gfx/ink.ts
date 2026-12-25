@@ -449,24 +449,6 @@ export function inkMat(o: InkOpts = {}): InkMat {
   };
 }
 
-/** 유리·젤리: 프레넬 알파 + 띠 명암 */
-export function glassMat(color: string, o: { alpha?: number; glow?: number; rim?: string; side?: THREE.Side } = {}) {
-  return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: o.side ?? THREE.FrontSide,
-    uniforms: { ...G, uC: { value: new THREE.Color(color) }, uA: { value: o.alpha ?? 0.45 }, uGl: { value: o.glow ?? 0 }, uRim: { value: new THREE.Color(o.rim ?? '#ffffff') }, uFlashK: { value: 0 } },
-    vertexShader: /* glsl */ `varying vec3 vN; varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: /* glsl */ `
-      varying vec3 vN; varying vec3 vP; uniform vec3 uC; uniform float uA; uniform float uGl; uniform vec3 uRim; uniform float uFlashK;
-      ${SCENE}
-      void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 V=normalize(cameraPosition-vP);
-        float f=1.-max(dot(N,V),0.); float l=smoothstep(.0,.05,dot(N,uSun));
-        vec3 c=uC*mix(.62,1.12,l)+uC*uGl; float rim=smoothstep(.62,.72,f);
-        float sp=smoothstep(.5,.6,pow(max(dot(N,normalize(uSun+V)),0.),90.))*step(.25,N.y);
-        c=mix(c,uRim*1.1,rim*.55)+sp*.55; c=mix(c,vec3(1.,.95,.8),uFlashK);
-        gl_FragColor=vec4(c, clamp(uA+f*f*.6+sp+uFlashK,0.,1.)); }`,
-  });
-}
-
 /** 스스로 빛나는 단색(블룸용) */
 export function glowMat(color: string, k = 2.2, o: { additive?: boolean; alpha?: number } = {}) {
   return new THREE.ShaderMaterial({

@@ -91,8 +91,7 @@ export class BUnit {
     this.model = getModel(modelName);
     if (this.species) this.model.scale.setScalar(this.species.scale * this.species.battleScale);
     this.obj.add(this.model);
-    const arche = this.hero ? 'humanoid' : this.species!.archetype;
-    this.anim = makeAnim(this.model, arche);
+    this.anim = makeAnim(this.model);
     const sp = this.anim.rig.get('steam_point');
     if (sp) this.steam = new SteamVent(sp, this.hero ? 'pack' : 'chimney', this.scl);
   }

@@ -5,7 +5,6 @@ export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const invLerp = (a: number, b: number, v: number) => clamp((v - a) / (b - a), 0, 1);
 /** Frame-rate independent exponential smoothing. */
 export const damp = (a: number, b: number, lambda: number, dt: number) => lerp(a, b, 1 - Math.exp(-lambda * dt));
-export const DEG = Math.PI / 180;
 
 export function wrapAngle(a: number) {
   while (a > Math.PI) a -= Math.PI * 2;

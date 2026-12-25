@@ -41,7 +41,7 @@ export class FieldEnemy {
     this.model = getModel(this.sp.model);
     this.model.scale.setScalar(this.sp.scale);
     this.obj.add(this.model);
-    this.anim = makeAnim(this.model, this.sp.archetype);
+    this.anim = makeAnim(this.model);
     const sp = this.anim.rig.get('steam_point');
     if (sp) this.steam = new SteamVent(sp, 'chimney', this.sp.scale);
     this.home = new THREE.Vector3(spawn.x, 0, spawn.z);

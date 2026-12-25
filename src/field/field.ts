@@ -233,8 +233,7 @@ export class FieldMode {
       obj.position.set(d.x, d.y ?? heightAt(d.x, d.z), d.z);
       obj.rotation.y = d.rot;
       this.scene.add(obj);
-      const arche = d.model.startsWith('npc_') || d.model === 'kai' || d.model === 'lyra' ? 'humanoid' : (SPECIES[d.model]?.archetype ?? 'humanoid');
-      const anim = makeAnim(model, arche);
+      const anim = makeAnim(model);
       this.npcs.push({ def: d, obj, anim });
       if (d.y === undefined) this.colliders.push({ x: d.x, z: d.z, r: 0.5 });
     }

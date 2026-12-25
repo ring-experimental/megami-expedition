@@ -4,11 +4,10 @@ import { Biped } from '../models/actor';
 import { Carillon } from '../models/creatures';
 import { Kai, Lyra } from '../models/heroes';
 import { damp } from '../gfx/util';
-import { Animator, type Archetype } from './rig';
 
 /**
- * 게임이 인물과 기령을 움직이는 창구. 옛 GLB는 Animator(rig.ts), 새 모델은 ActorAnim이 받는다.
- * 게임은 이름으로 동작을 부르고(play), 걸리는 시간과 타격 순간은 둘이 같다. 그래서 판정과 연출의 시각은 모델이 바뀌어도 그대로다.
+ * 게임이 인물과 기령을 움직이는 창구. 게임은 이름으로 동작을 부르고(play), 모델은 그 이름에 맞는 제 자세를 보인다.
+ * 걸리는 시간과 타격 순간은 첫 버전의 동작과 같다. 그래서 판정과 연출의 시각은 모델이 바뀌어도 그대로다.
  */
 export interface Anim {
   model: THREE.Object3D;
@@ -21,7 +20,7 @@ export interface Anim {
   ko: boolean;
   stance: 'idle' | 'ready';
   play(name: string, speed?: number): Promise<void>;
-  /** 이제 쓸 기술을 알린다. 새 모델만 듣는다 */
+  /** 이제 쓸 기술을 알린다 */
   aim?: Actor['aim'];
   release(): void;
   update(dt: number): void;
@@ -113,7 +112,7 @@ function sample(tr: Track, t: number): [string, number] {
 
 interface Playing { name: string; track: Track; t: number; speed: number; resolve?: () => void }
 
-export class ActorAnim implements Anim {
+class ActorAnim implements Anim {
   speed = 0;
   stunned = false;
   ko = false;
@@ -188,5 +187,5 @@ export class ActorAnim implements Anim {
   }
 }
 
-export const makeAnim = (model: THREE.Object3D, archetype: Archetype): Anim =>
-  model.userData.actor ? new ActorAnim(model, model.userData.actor as Actor) : new Animator(model, archetype);
+/** core/assets.ts의 getModel이 준 모델을 움직일 창구 */
+export const makeAnim = (model: THREE.Object3D): Anim => new ActorAnim(model, model.userData.actor as Actor);

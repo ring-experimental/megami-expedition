@@ -1,4 +1,3 @@
-import type { Archetype } from '../anim/rig';
 import type { ModelName } from '../core/assets';
 import type { Element, Stats, StatusId } from './types';
 
@@ -35,6 +34,7 @@ export const HEROES: Record<'kai' | 'lyra', HeroDef> = {
 
 export type PersonalityId = 'timid' | 'childish' | 'proud' | 'curious' | 'honorable' | 'greedy' | 'lonely';
 export type Tier = 'weak' | 'strong' | 'elite';
+export type Archetype = 'humanoid' | 'rat' | 'slime' | 'beetle' | 'wisp' | 'golem';
 
 export interface EnemyMove {
   id: string;

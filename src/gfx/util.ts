@@ -8,14 +8,6 @@ export const smooth = (a: number, b: number, x: number) => {
 };
 /** 프레임레이트와 무관한 감쇠 보간 */
 export const damp = (a: number, b: number, rate: number, dt: number) => lerp(a, b, 1 - Math.exp(-rate * dt));
-export const angDiff = (a: number, b: number) => {
-  let d = (b - a) % TAU;
-  if (d > Math.PI) d -= TAU;
-  if (d < -Math.PI) d += TAU;
-  return d;
-};
-export const dampAng = (a: number, b: number, rate: number, dt: number) => a + angDiff(a, b) * (1 - Math.exp(-rate * dt));
-
 export const ease = {
   lin: (t: number) => t,
   out: (t: number) => 1 - (1 - t) ** 3,

@@ -10,7 +10,6 @@ import { heightAt } from './field/terrain';
 import type { Actor } from './models/actor';
 import { makeAnim } from './anim/actorAnim';
 import { getModel, getProp, type ModelName } from './core/assets';
-import { SPECIES } from './data/units';
 
 export function installDebug(game: Game) {
   const step = (s: number, render = false) => game.debugAdvance(s, render);
@@ -109,23 +108,19 @@ export function installDebug(game: Game) {
     },
 
     /**
-     * Pose-check sheet: isolates `unit` in the battle arena, holds each pose and renders every camera
-     * view at `tile`² px into one PNG saved as tools/blender/previews/game_<name>.png. The new actors
-     * (models/actor.ts) take an action and its time, the older GLB rigs a pose in clip-style degrees
-     * (`follow: false` disables cloth thigh-following, to compare with the old behaviour).
+     * Pose-check sheet: isolates `unit` in the battle arena, holds each moment of an action (models/actor.ts
+     * `show`) and renders every camera view at `tile`² px into one PNG saved as tools/blender/previews/game_<name>.png.
      *   await dbg.poseSheet('kai', b => b.party[0], [{label:'atk1 .15', act:['atk1', .15]}], [[[0,1,4],[0,0.8,1.5]]])
-     *   await dbg.poseSheet('golem', b => b.enemies[0], [{label:'50°', pose:{arm_R:[-50,0,0]}}], [[[0,2,7],[0,1.6,1.5]]])
      */
     async poseSheet(
       name: string,
-      pickUnit: (b: Game['battle']) => { obj: THREE.Object3D; model: THREE.Object3D; anim: unknown; pos: THREE.Vector3 },
-      items: { label: string; act?: [string, number]; pose?: Record<string, [number, number, number]>; follow?: boolean; color?: string }[],
+      pickUnit: (b: Game['battle']) => { obj: THREE.Object3D; model: THREE.Object3D; pos: THREE.Vector3 },
+      items: { label: string; act?: [string, number]; color?: string }[],
       views: [[number, number, number], [number, number, number]][],
       tile = 520,
     ) {
       const b = game.battle;
       const unit = pickUnit(b);
-      const anim = unit.anim as { clips: Record<string, unknown>; play(n: string): void; thighFollow?: unknown };
       for (const u of b.units) u.obj.visible = u.obj === unit.obj;
       unit.pos.set(0, 0, 1.5);
       unit.obj.rotation.y = Math.PI / 2;
@@ -135,19 +130,11 @@ export function installDebug(game: Game) {
       grid.width = tile * items.length;
       grid.height = tile * views.length;
       const g = grid.getContext('2d')!;
-      const r = game.renderer, cam = b.camera, actor = unit.model.userData.actor as Actor | undefined;
+      const r = game.renderer, cam = b.camera, actor = unit.model.userData.actor as Actor;
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        if (actor) {
-          // long enough for hair and cloth to settle
-          for (let k = 0; k < 60; k++) { actor.show(...(it.act ?? ['idle', 0] as [string, number])); actor.update(1 / 60); }
-        } else {
-          if (it.follow === false) anim.thighFollow = () => 0;
-          else delete anim.thighFollow;
-          anim.clips.__pose = { dur: 0.05, hold: true, keys: [{ t: 0, pose: it.pose }, { t: 0.05, pose: it.pose }] };
-          anim.play('__pose');
-          await step(0.35);
-        }
+        // long enough for hair and cloth to settle
+        for (let k = 0; k < 60; k++) { actor.show(...(it.act ?? ['idle', 0] as [string, number])); actor.update(1 / 60); }
         for (let j = 0; j < views.length; j++) {
           const [cp, lk] = views[j];
           r.setSize(tile, tile, false);
@@ -165,7 +152,6 @@ export function installDebug(game: Game) {
           g.fillText(it.label, i * tile + 10, j * tile + 30);
         }
       }
-      delete anim.thighFollow;
       game.resize();
       ui.style.visibility = '';
       return dbg.saveSnap(name, grid.toDataURL('image/png'));
@@ -178,7 +164,7 @@ export function installDebug(game: Game) {
         return { obj: new THREE.Group().add(model), model, anim: { speed: 0, stance: 'idle', update() {}, async play() {} } as unknown as ReturnType<typeof makeAnim> };
       }
       const model = getModel(n), obj = new THREE.Group().add(model);
-      return { obj, model, anim: makeAnim(model, Object.values(SPECIES).find((s) => s.model === n)?.archetype ?? 'humanoid') };
+      return { obj, model, anim: makeAnim(model) };
     },
 
     /**

@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 import { dress, inkScene } from '../gfx/convert';
 import { HEROES, loadHeroes } from '../gfx/heroes';
-import { inkMat, type InkMat } from '../gfx/ink';
+import { inkMat } from '../gfx/ink';
 import { loadGltf } from '../gfx/load';
 import { PART_FILES, loadParts, metalTex } from '../gfx/models';
 import { skyTextures } from '../gfx/sky';
@@ -21,11 +20,11 @@ export const MODEL_NAMES = ['kai', 'lyra', 'knight', 'cograt', 'slime', 'beetle'
 export type ModelName = (typeof MODEL_NAMES)[number];
 
 /**
- * Models that move by themselves (src/models: rig, poses and springs in code, meshes in public/heroes
- * or built from primitives). `scale` brings them to the size the battle layout, colliders and UI
- * anchors were made for (SPECIES height at scale 1; Kai and Lyra keep their proportion to each other).
+ * Every model moves by itself (src/models: rig, poses and springs in code; meshes in public/heroes).
+ * `scale` brings it to the size the battle layout, colliders and UI anchors were made for
+ * (SPECIES height at scale 1; Kai and Lyra keep their proportion to each other).
  */
-const ACTORS: Partial<Record<ModelName, { make: () => Actor; scale: number }>> = {
+const ACTORS: Record<ModelName, { make: () => Actor; scale: number }> = {
   kai: { make: () => new Kai(), scale: 1.09 },
   lyra: { make: () => new Lyra(), scale: 1.09 },
   knight: { make: () => new Knight(), scale: 1 },
@@ -43,12 +42,9 @@ const ACTORS: Partial<Record<ModelName, { make: () => Actor; scale: number }>> =
   npc_poppy: { make: () => new Villager('poppy', POPPY), scale: 0.804 },
   npc_shopkeeper: { make: () => new Villager('keeper', KEEPER), scale: 1.24 },
 };
-/** The first version's GLBs that have no new counterpart yet, repainted in ink on load (gfx/convert.ts). */
+/** The first version's props that have no new counterpart, repainted in ink on load (gfx/convert.ts). */
 const KEPT = ['props', 'props2'] as const;
 const kept = new Map<string, THREE.Object3D>();
-
-/** Worn brass and iron over the repainted GLBs; `see` props open up when they hide the player. */
-const keptMat = (o: { see?: boolean; line?: number; tiles?: THREE.DataArrayTexture }) => inkMat({ dens: 6, line: 2.2, tri: metalTex(), triS: 0.42, triK: 0.85, triM: true, side: THREE.DoubleSide, ...o });
 
 export async function loadModels(renderer: THREE.WebGLRenderer, onProgress: (done: number, total: number) => void) {
   let done = 0;
@@ -60,55 +56,32 @@ export async function loadModels(renderer: THREE.WebGLRenderer, onProgress: (don
     loadHeroes(renderer, step),
     loadTiles(renderer).then(step),
     ...KEPT.map(async (name) => {
-      kept.set(name, inkScene(await loadGltf(`./models/${name}.glb`), name.startsWith('props')));
+      kept.set(name, inkScene(await loadGltf(`./models/${name}.glb`)));
       step();
     }),
   ]);
-  const props = keptMat({ see: true, tiles: tileTex() });
-  for (const f of ['props', 'props2']) dress(kept.get(f)!, props);
+  // worn brass and iron, hand-drawn brick, wood and slate; they open up when they hide the player
+  const mat = inkMat({ dens: 6, line: 2.2, tri: metalTex(), triS: 0.42, triK: 0.85, triM: true, side: THREE.DoubleSide, see: true, tiles: tileTex() });
+  for (const o of kept.values()) dress(o, mat);
 }
 
-/**
- * Unit / NPC instance with its own materials (so hit flashes don't leak between instances).
- * `userData.actor` is set when the model moves by itself, `userData.ink` when it is a repainted GLB
- * driven by anim/rig.ts — anim/actorAnim.ts `makeAnim` picks the right driver.
- */
+/** Unit / NPC instance with its own materials (so hit flashes don't leak between instances); `userData.actor` moves it. */
 export function getModel(name: ModelName): THREE.Object3D {
-  const a = ACTORS[name];
-  if (a) {
-    const holder = new THREE.Group(), actor = a.make();
-    actor.root.scale.multiplyScalar(a.scale);
-    holder.add(actor.root);
-    holder.userData.actor = actor;
-    return holder;
-  }
-  // SkeletonUtils.clone re-binds skinned meshes to the cloned bones (plain clone() would not)
-  const m = skeletonClone(kept.get(name)!);
-  m.userData.ink = keptMat({ line: 2.4 });
-  dress(m, m.userData.ink as InkMat);
-  // the outline of a skinned part follows the very same bones: share the skeleton (one bone texture)
-  m.traverse((o) => {
-    if (!(o instanceof THREE.SkinnedMesh) || o.name !== 'line') return;
-    const body = o.parent!.children.find((x) => x instanceof THREE.SkinnedMesh && x !== o && x.geometry === o.geometry) as THREE.SkinnedMesh;
-    o.skeleton = body.skeleton;
-  });
-  return m;
+  const { make, scale } = ACTORS[name], holder = new THREE.Group(), actor = make();
+  actor.root.scale.multiplyScalar(scale);
+  holder.add(actor.root);
+  holder.userData.actor = actor;
+  return holder;
 }
 
+const actorOf = (m: THREE.Object3D) => m.userData.actor as Actor;
 /** White-hot hit flash, 0..1. */
-export function flashModel(m: THREE.Object3D, k: number) {
-  if (m.userData.actor) (m.userData.actor as Actor).flash(k);
-  else (m.userData.ink as InkMat | undefined)?.flash(k * 0.85);
-}
-
+export const flashModel = (m: THREE.Object3D, k: number) => actorOf(m).flash(k);
 /** Burn away like paper, 0..1 (a beaten creature). */
-export function dissolveModel(m: THREE.Object3D, k: number) {
-  if (m.userData.actor) (m.userData.actor as Actor).dissolve(k);
-  else (m.userData.ink as InkMat | undefined)?.dissolve(k);
-}
+export const dissolveModel = (m: THREE.Object3D, k: number) => actorOf(m).dissolve(k);
 
 /** Every prop name the zones can use. */
-export const propNames = () => [...PROP_NAMES, ...['props', 'props2'].flatMap((f) => kept.get(f)!.children.map((c) => c.name).filter((n) => !hasProp(n)))];
+export const propNames = () => [...PROP_NAMES, ...KEPT.flatMap((f) => kept.get(f)!.children.map((c) => c.name).filter((n) => !hasProp(n)))];
 
 /** Single prop by name. Some have several shapes: `kind` picks one (see models/props.ts). */
 export function getProp(name: string, kind = 0): THREE.Object3D {

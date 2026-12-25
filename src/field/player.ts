@@ -44,7 +44,7 @@ export class Player {
   constructor(private field: FieldMode) {
     this.model = getModel('kai');
     this.obj.add(this.model);
-    this.anim = makeAnim(this.model, 'humanoid');
+    this.anim = makeAnim(this.model);
     const sp = this.anim.rig.get('steam_point');
     if (sp) this.steam = new SteamVent(sp, 'pack');
   }
