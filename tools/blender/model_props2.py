@@ -1,6 +1,9 @@
 """props2.glb — chapter-1 town / factory / tower props as top-level nodes (same conventions as props.glb,
 see ASSET_SPEC.md "props.glb"; the game looks props up by name in props.glb, then props2.glb).
 
+Only the props in LIVE are exported; prop_organ was replaced by public/heroes/pippe.glb on 2026-12-26 (docs/ASSETS.md)
+and can still be previewed here.
+
 Builders live in group modules (same interface as the props_*.py modules of model_props.py):
     props_town.py   prop_house, prop_locomotive, prop_nail_board, prop_organ, prop_chimney, prop_drive_shaft
 Each module exposes setup_mats(), PROPS = [(name, builder, preview_kwargs), ...] and BUDGET = {name: tris}.
@@ -31,6 +34,7 @@ from env_helpers import tree_bbox  # noqa: E402
 import hp_helpers as hp  # noqa: E402
 
 GROUPS = ["town"]
+LIVE = {"prop_house", "prop_locomotive", "prop_nail_board", "prop_chimney", "prop_drive_shaft"}
 # child names that may repeat across props (Blender appends .001 -> stripped in the GLB)
 SHARED_CHILD_NAMES = ("steam_point",)
 
@@ -111,6 +115,8 @@ def main():
     x = 0.0
     total = 0
     for name, fn, _, budget in entries:
+        if name not in LIVE:
+            continue
         root = fn()
         bpy.context.view_layer.update()
         mins, maxs = tree_bbox(root)

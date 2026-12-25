@@ -1,4 +1,4 @@
-"""비블리(가게 주인)의 뼈대와 무게"""
+"""상점 주인의 뼈대와 무게"""
 from folk import *
 import keeper as M
 

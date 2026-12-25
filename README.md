@@ -9,9 +9,9 @@ npm run dev        # http://localhost:5173 (포트가 사용 중이면 다음 �
 npm run build      # 타입 체크 + 프로덕션 빌드 (dist/)
 npm run preview    # 빌드 결과 확인
 npm run models     # 배경 소품: CC0 원본을 받아 public/models를 다시 만듦
-npm run heroes     # 카이·리라·티크 모델을 다시 만듦 (Blender 5.2와 도면 PNG 필요)
+npm run heroes     # 인물과 기령 모델을 다시 만듦 (Blender 5.2와 도면 PNG 필요)
 npm run art        # 원화 PNG → public/art의 webp
-npm run models:blender   # 첫 버전에서 남은 모델(골렘 등)을 다시 만듦 (Blender 5.2 필요, 경로는 BLENDER=... 로 변경)
+npm run models:blender   # 첫 버전에서 남은 소품(기관차, 집 등)을 다시 만듦 (Blender 5.2 필요, 경로는 BLENDER=... 로 변경)
 ```
 
 Node.js 20.19 이상(Vite 7)이 필요합니다. 모델과 그림은 저장소에 들어 있으므로 게임을 돌리거나 배포할 때는 아래쪽 네 명령이 필요 없습니다.
@@ -84,10 +84,11 @@ Node.js 20.19 이상(Vite 7)이 필요합니다. 모델과 그림은 저장소�
 
 초상 일러스트와 3D 장면이 한 그림처럼 보이도록 모든 것을 **잉크 그림체**로 그립니다: 먹 외곽선, 두 단계 셀 음영과 펜 해칭, 띠 모양으로 번쩍이는 황동.
 
-- 재질은 `src/gfx/ink.ts`의 셋뿐입니다: `inkMat`(대부분), `glassMat`(유리 · 젤리), `glowMat`(빛나는 것). `MeshStandardMaterial`은 쓰지 않습니다.
+- 모델의 재질은 `src/gfx/ink.ts`의 둘이 기본입니다: `inkMat`(대부분), `glowMat`(빛나는 것). 젤리의 속(`gfx/jelly.ts`)과 불꽃(`gfx/flame.ts`)만 따로 그립니다. `MeshStandardMaterial`은 쓰지 않습니다.
 - 외곽선은 모델을 부풀린 뒤집힌 껍질입니다. `inkMesh`(gfx/geo.ts)나 `model`(gfx/models.ts)로 만들면 함께 붙습니다.
 - 색은 톤 매핑 없이 그대로 나갑니다. 색 보정, 블룸, 종이 결은 `src/gfx/post.ts`의 마지막 단계에서 합니다.
 - 하늘, 안개, 햇빛, 주변광은 장소와 시각마다의 `LOOK`(gfx/sky.ts) 하나로 정합니다.
+- 카메라가 건물 안으로 들어가거나 인물에 닿으면 카메라를 옮기지 않고, 가리는 것을 만화의 망점처럼 걷어 냅니다(`ink.ts`의 `DOTS`). 걷어 낼 건물과 벽의 크기는 `models/props.ts`의 `HOLLOW`에 있습니다. 속이 빈 큰 건물을 새로 놓으면 거기에도 적어 주세요.
 
 ### 개발 시 지켜야 할 렌더링 규칙
 
@@ -125,7 +126,7 @@ Node.js 20.19 이상(Vite 7)이 필요합니다. 모델과 그림은 저장소�
 | 멈춘 시계탑 내부 | 기관실과 종루(리프트로 연결). 보스 그란 카리용 |
 
 - 메뉴: 수첩(목표 · 의뢰 · 친밀도) · 파티 편성 · 부품 · 공방 · 몬스터 도감 · 소지품 · 저장 · 설정 · 조작법
-- 3D 모델: 모두 잉크 그림체. 카이·리라·티크는 설정화를 도면 삼아 만든 모델(표정, 손가락, 흔들리는 옷자락과 머리카락), 배경은 CC0 에셋을 고친 것, 나머지 기령은 코드로 만든 것입니다. 출처와 대응표: [docs/ASSETS.md](docs/ASSETS.md)
+- 3D 모델: 모두 잉크 그림체. 인물과 기령은 설정화를 도면 삼아 만든 모델(표정, 손가락, 흔들리는 옷자락과 머리카락, 도는 톱니), 배경은 대부분 CC0 에셋을 고친 것입니다. 출처와 대응표: [docs/ASSETS.md](docs/ASSETS.md)
 - 전투 무대 5곳: 평원 · 결정 숲 · 굴뚝 · 기관실 · 종루. 싸움이 난 자리에 맞춰 바뀝니다.
 
 ## 구조
@@ -144,12 +145,14 @@ src/
   gfx/    ink.ts             잉크 재질(셀 음영 · 해칭 · 외곽선)과 공유 유니폼 G
           sky.ts             하늘 · 안개 · 햇빛 · 그림자   post.ts  블룸과 마지막 색 단계
           models.ts heroes.ts load.ts   배경 GLB / 인물 GLB(가까이·멀리 면 전환) 불러오기
-          convert.ts         첫 버전 GLB의 재질을 잉크로 바꿈   geo.ts  코드로 모양을 만드는 도구
-  models/ actor.ts hero.ts heroes.ts   뼈대와 자세(카이 · 리라 · 바일)   face.ts 표정   springs.ts 옷자락·머리카락
+          jelly.ts flame.ts  보일러 젤리의 속 / 램프 위스프의 불꽃과 유리
+          convert.ts tiles.ts   첫 버전 소품의 재질을 잉크로 바꾸고 벽돌·나뭇결 같은 무늬를 입힘   geo.ts  코드로 모양을 만드는 도구
+  models/ actor.ts hero.ts   공통 뼈대와 자세, 표정   springs.ts 옷자락·머리카락
+          heroes.ts          카이 · 리라 · 바일 · 마르타 · 포피 · 상점 주인   pippe.ts  피페
           creatures.ts       톱니쥐 · 젤리 · 위스프 · 딱정벌레 · 나방 · 기사 · 카리용
+          golem.ts toad.ts tortoise.ts   증기 골렘 / 풀무 두꺼비 / 금고 거북
           props.ts           배경 소품과 시계탑 조립
-  anim/   actorAnim.ts       게임의 동작 이름 → models/의 자세(makeAnim이 알맞은 쪽을 고름)
-          rig.ts             첫 버전 GLB용 절차적 애니메이션(본 이름 기반) + 2차 모션
+  anim/   actorAnim.ts       게임의 동작 이름 → models/의 자세
   data/   units.ts skills.ts items.ts negotiation.ts parts.ts fusion.ts types.ts   ← 밸런스/콘텐츠는 여기서 수정
           zones/             지역 4개(소품 · 상자 · 스폰 · 게이트 · NPC · 조사 지점 · 하늘)
   story/  story.ts           스토리 엔진(대사 · 플래그 · 보상 · 스토리 전투 · 목표 추적)
@@ -161,15 +164,15 @@ src/
           dialogue.ts        필드 대화창(초상 · 선택지)
 tools/
   fetch-models.mjs process-models.mjs models/   CC0 원본 → 배경 소품 GLB
-  heroes/                    카이·리라·티크 모델 제작(Blender 5.2 스크립트 + GLB 묶기)
+  heroes/                    인물과 기령 모델 제작(Blender 5.2 스크립트 + GLB 묶기)
   process-art.mjs            원화 PNG → webp
-  blender/                   첫 버전 모델의 생성·리깅 스크립트. 지금은 남은 모델(골렘 · 두꺼비 · 거북 · NPC · props)만 씀
+  blender/                   첫 버전 모델의 생성·리깅 스크립트. 지금 게임이 쓰는 것은 남은 소품(props.glb, props2.glb)뿐
     ASSET_SPEC.md, RIG_SPEC.md 모델 ↔ 게임 코드 규약(노드/본 이름, 피벗, 폴리곤 예산)
-    build_characters.sh, build_env.sh   일괄 빌드
-    check_glb.py, verify_env.py  내보낸 GLB의 노드·본·폴리곤 검사
+    build_env.sh, verify_env.py  남은 소품 빌드와 검사
+    build_characters.sh, check_glb.py  첫 버전 인물 빌드와 검사(참고용, 게임은 읽지 않음)
     previews/                렌더 프리뷰 출력 (로컬 전용, git 미포함)
-public/models/               배경 소품과 첫 버전 모델
-public/heroes/               카이·리라·티크와 무기
+public/models/               배경 소품
+public/heroes/               인물, 기령, 무기
 public/art/                  2D 에셋 (아래 참고)
 docs/ASSETS.md               모델의 출처·라이선스·대응표·다시 만드는 법
 docs/ART_PROMPTS.md          새 그림의 프롬프트

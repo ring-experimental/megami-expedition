@@ -69,8 +69,8 @@ PARENTS = {
 # enemies use the hi-poly "medium" tier budgets (see ASSET_SPEC.md "Build quality")
 BUDGET = {"prism_moth": 10000, "bellows_toad": 8000, "strongbox_tortoise": 25000, "grand_carillon": 30000, "kai": 3100, "lyra": 3100, "npc_marta": 3100, "npc_bail": 3100, "npc_poppy": 3100, "npc_shopkeeper": 3100, "cograt": 10000, "slime": 8000, "wisp": 10000, "beetle": 20000,
           "knight": 25000, "golem": 30000}
-# still loaded by the game (src/core/assets.ts KEPT); the others were replaced on 2026-12-25
-ALL = ["golem", "bellows_toad", "strongbox_tortoise", "npc_marta", "npc_poppy", "npc_shopkeeper"]
+# the game loads none of these any more (docs/ASSETS.md), so nothing is checked unless named
+ALL = []
 # animated nodes whose rest rotation must be identity (unrigged models only)
 NO_ROT_EXEMPT = {"ring_B_tilt"}
 

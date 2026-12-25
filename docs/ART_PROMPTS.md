@@ -3,9 +3,9 @@
 잉크 그림체로 새로 그린 63장은 모두 **AI로 생성한 이미지**입니다. 웹의 Gemini에 아래 프롬프트로 요청해 PNG 51장을 받았고, 아이콘은 한 판에 여섯 개씩 받아 잘랐습니다. 공개할 때는 AI로 만든 그림이라는 점을 밝혀 주세요.
 
 - 첫 버전에서 남은 그림(로고, 상태 아이콘, 골렘과 두꺼비 등의 초상)의 프롬프트는 [2D_ASSET_PROMPTS.md](2D_ASSET_PROMPTS.md)에 있습니다. 전체 목록도 그 문서에 있습니다.
-- 받은 그대로의 PNG와 [인물 모델의 도면](#인물-모델의-도면)은 무거워서(약 183MB) 저장소에 넣지 않았습니다. 게임은 `public/art`의 webp만 읽습니다.
+- 받은 그대로의 PNG와 [인물 모델의 도면](#인물-모델의-도면)은 무거워서(약 320MB) 저장소에 넣지 않았습니다. 게임은 `public/art`의 webp만 읽습니다.
 - `tools/process-art.mjs`가 PNG를 자르고 줄여 webp로 바꿉니다. 이때 오른쪽 아래에 보이던 Gemini 표식(✦)도 함께 빠집니다.
-- 카이, 리라, 티크의 3D 모델은 도면을 보고 만들었고, 표면에 그 그림의 색과 선이 들어 있습니다([모델의 출처](ASSETS.md)).
+- 인물과 기령의 3D 모델은 도면을 보고 만들었고, 표면에 그 그림의 색과 선이 들어 있습니다([모델의 출처](ASSETS.md)).
 
 ## 그림을 바꾸려면
 
@@ -885,7 +885,9 @@ Bottom row, left to right: (4) a yellow zigzag lightning bolt; (5) a violet four
 
 ## 인물 모델의 도면
 
-카이, 리라, 티크의 3D 모델은 이 설정화 19장을 도면으로 삼아 만들었습니다. 모델을 다시 만들 때(`npm run heroes`) `art-src/ref/`의 PNG에서 치수와 색을 읽습니다. 저장소에는 PNG가 없으므로, 받아 둔 사람만 다시 만들 수 있습니다.
+인물과 기령의 3D 모델은 설정화 46장을 도면으로 삼아 만들었습니다. 여기에는 카이, 리라, 티크의 19장이 있고, 나머지 27장은 [다음 절](#나머지-인물과-기령의-도면)에 있습니다. 보일러 젤리만 도면 없이 초상 [jelly](#jelly)를 보고 만들었습니다.
+
+모델을 다시 만들 때(`npm run heroes`) `art-src/ref/`의 PNG에서 치수와 색을 읽습니다. 저장소에는 PNG가 없으므로, 받아 둔 사람만 다시 만들 수 있습니다.
 
 네 방향을 한 장에 그린 `_turn`을 먼저 받아 고르고, 그것을 첨부해 한 방향씩 크게 다시 받았습니다. 되풀이되는 문단은 아래와 같습니다.
 
@@ -1193,6 +1195,512 @@ Create one image, portrait orientation. The attached image is the approved turna
 Redraw ONLY the straight BACK VIEW figure (the third one) as ONE single large full-body figure that fills almost the full image, centered, from ear tips to claws with a small margin. {KEEP_RAT}
 
 IMPORTANT CHANGE: it does NOT wear the red scarf in this drawing.
+
+{FLAT}
+```
+
+## 나머지 인물과 기령의 도면
+
+바일, 마르타, 포피, 상점 주인은 네 방향을 한 장에 그린 `_turn`을 먼저 받고, 그것을 첨부해 정면, 옆면, 표정을 크게 다시 받았습니다(바일은 뒷면도). 기령과 피페는 `_turn` 한 장으로 만들었고, 태엽 기사의 할버드만 따로 한 장을 더 받았습니다. 기령의 `_turn`에는 앞서 쓰던 모델의 화면을 함께 첨부해 자세와 비율을 맞췄습니다.
+
+되풀이되는 문단은 아래와 같습니다. `{FLAT}`은 [위의 것](#인물-모델의-도면)과 같습니다. 다만 `_turn`처럼 첨부한 그림이 여럿일 때는 `the reference` 자리에 `the references`나 `the first reference`를 넣었습니다.
+
+**{LAYOUT4}**
+
+```text
+LAYOUT: the SAME character drawn four times side by side, full body from hair tip to boot soles, all at exactly the same scale and standing on the same ground line: (1) straight front view, (2) exact side profile view facing left, (3) straight back view, (4) three-quarter front view. Orthographic, no perspective distortion. Comfortable margins, figures do not overlap.
+```
+
+**{LAYOUT4_M}**
+
+```text
+LAYOUT: the SAME creature drawn four times side by side, all at exactly the same scale and on the same ground line: (1) straight front view, (2) exact side profile view facing left, (3) straight back view, (4) three-quarter front view. Orthographic, no perspective distortion. Comfortable margins, figures do not overlap.
+```
+
+**{LAYOUT4_K}**
+
+```text
+LAYOUT: the SAME creature drawn four times side by side, complete from top to bottom, all at exactly the same scale and on the same ground line: (1) straight front view, (2) exact side profile view facing left, (3) straight back view, (4) three-quarter front view. Orthographic, no perspective distortion. Comfortable margins, figures do not overlap.
+```
+
+**{GUIDE}**
+
+```text
+The SECOND attached image is an approved turnaround sheet of another character of the same game. Use it only as the guide for the layout, the pose, the drawing style and the line weight. Do NOT copy that boy, his clothes or his gear.
+```
+
+**{ROUGH}**
+
+```text
+The FIRST attached image shows the rough 3D blockout of this creature: take the pose, the proportions and the arrangement of its parts from it. The SECOND attached image is the finished character art of the same creature: take the materials, the ornaments, the wear and the ink drawing style from it.
+```
+
+**{KEEP_ALL}**
+
+```text
+Keep the design, proportions, pose and every costume detail of the sheet EXACTLY the same; only the drawing is larger and more finely detailed (crisp seams, stitches, folds, buckles, rivets, wear). Perfectly orthographic, no perspective.
+```
+
+**{POSE_A}**
+
+```text
+POSE: neutral A-pose. Standing straight, arms straight and held about 20 degrees away from the body, hands relaxed with separated fingers, legs straight and slightly apart, feet forward. Empty hands, no weapon.
+```
+
+**{INKED}**
+
+```text
+Drawn with crisp black ink outlines of varying weight, flat cel colors with a few hatching lines in the recesses, small scratches and worn edges.
+```
+
+**{EXPRESSIONS}**
+
+```text
+EXPRESSIONS, left to right: top row: (1) calm neutral with a faint closed-mouth smile; (2) battle-ready determined, brows lowered, mouth firmly closed; (3) joyful, eyes happily closed as upward arcs, big open smile; (4) eyes gently closed, neutral closed mouth. Bottom row: (5) hurt, one eye squeezed shut, teeth clenched; (6) sad and worried, inner brows raised, small downturned mouth; (7) talking, neutral eyes, mouth half open; (8) shocked, eyes wide open with small pupils, mouth open.
+```
+
+### ref/bail_turn
+
+첨부한 기준 그림: 초상 bail, ref/kai_turn
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the young man in the FIRST attached image. Exact same character and costume design as that image.
+
+{GUIDE}
+
+{LAYOUT4}
+
+{POSE_A}
+
+PROPORTIONS: stylized RPG character about 6 heads tall, tall, lean and upright, broad shoulders, long legs, sturdy hands and boots.
+
+COSTUME: short-cropped tousled silver-white hair with short bangs, ears visible; calm grey-violet eyes, thin dark grey eyebrows; a long silver-grey double-breasted military officer's greatcoat that reaches the middle of the shins, closed at the front from chest to waist, wide notched lapels and a high folded collar, two columns of dull steel buttons, stitched seams, a narrow half belt at the back of the waist, one long back vent, an epaulette strap on his right shoulder, turned-back cuff on the right sleeve; a white shirt with a high collar and a neatly tied white cravat; dark charcoal trousers; tall plain black leather boots with one steel buckle strap; a black leather glove on HIS RIGHT hand. HIS LEFT ARM (on the right side of the front view) is completely replaced by a heavy black-iron mechanical arm: two riveted black-iron shoulder plates with one small brass gear and six long thin black needles standing up out of the shoulder, ringed black-iron upper arm, round elbow joint with two thin brass tubes, a thick black-iron forearm gauntlet with four long needles lying along it and a brass wrist ring, black-iron articulated fingers. A brown leather strap with a buckle runs from that shoulder plate under the lapel. No brass on the coat.
+
+{FLAT}
+```
+
+### ref/bail_front
+
+첨부한 기준 그림: ref/bail_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of a young officer.
+
+Redraw ONLY the straight FRONT VIEW figure (the first one on the left) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP_ALL}
+
+Arms straight in the same A-pose, both hands fully visible with separated fingers.
+
+{FLAT}
+```
+
+### ref/bail_side
+
+첨부한 기준 그림: ref/bail_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of a young officer.
+
+Redraw ONLY the exact SIDE PROFILE figure (the second one, facing left) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP_ALL}
+
+{FLAT}
+```
+
+### ref/bail_back
+
+첨부한 기준 그림: ref/bail_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of a young officer.
+
+Redraw ONLY the straight BACK VIEW figure (the third one) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP_ALL}
+
+IMPORTANT CHANGE: draw his LEFT arm (on the left side of this back view) as the black-iron mechanical arm with the spiked shoulder plate, exactly as in the front view and in the side view, seen from behind. The other arm keeps the coat sleeve and the black glove.
+
+{FLAT}
+```
+
+### ref/bail_expr
+
+첨부한 기준 그림: ref/bail_front, 초상 bail
+
+```text
+Create one image: a FACE TEXTURE EXPRESSION SHEET for 3D modeling of the young officer in the attached references.
+
+LAYOUT: exactly 8 heads in a strict grid of 4 columns and 2 rows. Every head is the SAME head in the exact same straight orthographic front view, exact same size, exact same position inside its cell, perfectly symmetrical, no tilt. All hair is completely hidden under a plain tight white cloth cap pulled back to the hairline, so the whole forehead and both complete eyebrows are visible. No goggles, no hat, no monocle, bare neck. Only the eyebrows, eyes and mouth change.
+
+{EXPRESSIONS}
+
+FACE: narrow calm grey-violet eyes, straight thin dark grey eyebrows; same drawing style and same facial features as the reference; long straight nose drawn with one simple line. The skin is ONE perfectly flat even color with no shading, no blush gradients and no shadow.
+
+{FLAT}
+```
+
+### ref/marta_turn
+
+첨부한 기준 그림: 초상 marta, ref/kai_turn
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the old woman in the FIRST attached image. Exact same character and costume design as that image.
+
+{GUIDE}
+
+{LAYOUT4}
+
+{POSE_A}
+
+PROPORTIONS: stylized RPG character about 5.5 heads tall, sturdy and upright, slightly wide shoulders and hips, strong hands and heavy boots.
+
+COSTUME: 63-year-old chief of a courier branch, weathered tanned face with a few clear wrinkles, thick grey eyebrows; grey hair in a rough bun at the back of the crown with a few loose strands; brass goggles with clear lenses pushed up on the forehead on a brown leather strap; a worn dark brown leather postal coat down to just above the knees, wide notched lapels, worn open over a cream shirt with an open collar and a button placket, two columns of brass buttons, visible seams and scuffed edges, a back vent; a wide brown belt with a brass buckle; one broad leather satchel strap with a brass buckle running diagonally from HER LEFT shoulder across the chest to a square leather mail satchel on her right hip; dark grey-brown trousers; tall brown leather boots with folded cuffs and thick soles; her left hand is bare. HER RIGHT ARM (on the left side of the front view) is an old brass prosthetic: two rounded riveted brass shoulder plates, a brass upper arm with a cogwheel, a round elbow joint with a small white pressure gauge, a brass forearm tube with a thin copper pipe, ending NOT in a hand but in a gaslamp lighter's tool: a brass socket with one curved steel hook and a short thin nozzle.
+
+{FLAT}
+```
+
+### ref/marta_front
+
+첨부한 기준 그림: ref/marta_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of an old courier chief.
+
+Redraw ONLY the straight FRONT VIEW figure (the first one on the left) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP_ALL}
+
+Arms straight in the same A-pose, her bare left hand fully visible with separated fingers.
+
+{FLAT}
+```
+
+### ref/marta_side
+
+첨부한 기준 그림: ref/marta_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of an old courier chief.
+
+Redraw ONLY the exact SIDE PROFILE figure (the second one, facing left) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP_ALL}
+
+{FLAT}
+```
+
+### ref/marta_expr
+
+첨부한 기준 그림: ref/marta_front, 초상 marta
+
+```text
+Create one image: a FACE TEXTURE EXPRESSION SHEET for 3D modeling of the old woman in the attached references.
+
+LAYOUT: exactly 8 heads in a strict grid of 4 columns and 2 rows. Every head is the SAME head in the exact same straight orthographic front view, exact same size, exact same position inside its cell, perfectly symmetrical, no tilt. All hair is completely hidden under a plain tight white cloth cap pulled back to the hairline, so the whole forehead and both complete eyebrows are visible. No goggles, no hat, no monocle, bare neck. Only the eyebrows, eyes and mouth change.
+
+{EXPRESSIONS}
+
+FACE: brown-grey eyes, thick grey eyebrows, clear wrinkles beside the eyes, two smile lines from the nose to the mouth and a few forehead lines; same drawing style and same facial features as the reference. The skin is ONE perfectly flat even color with no shading, no blush gradients and no shadow.
+
+{FLAT}
+```
+
+### ref/poppy_turn
+
+첨부한 기준 그림: 초상 poppy, ref/kai_turn
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the little girl in the FIRST attached image. Exact same character and costume design as that image, but redrawn in the ink drawing style of the second image.
+
+{GUIDE}
+
+{LAYOUT4}
+
+{POSE_A}
+
+PROPORTIONS: stylized chibi-like child about 4 heads tall: big head, short body, short sturdy limbs, big boots.
+
+COSTUME: cheerful 8-year-old village girl; bright ginger bob hair with choppy bangs and two short low pigtails tied with dark bands, one small loose curl on top; freckles on the cheeks, olive-green eyes, a happy smile; oversized brass goggles with dark lenses pushed up on the forehead on a leather strap; a mustard yellow work shirt with the sleeves rolled up above the elbows; blue denim overalls with a chest pocket, two shoulder straps with brass buckles, stitched seams, two side pockets and turned-up cuffs; a bright red neckerchief tied at the front of the neck with two short ends; brown leather ankle boots with thick soles and laces; bare hands. One small brass wrench hangs in a loop on her left hip.
+
+{FLAT}
+```
+
+### ref/poppy_front
+
+첨부한 기준 그림: ref/poppy_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of a little village girl.
+
+Redraw ONLY the straight FRONT VIEW figure (the first one on the left) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP_ALL}
+
+Arms straight in the same A-pose, both bare hands fully visible with separated fingers.
+
+{FLAT}
+```
+
+### ref/poppy_side
+
+첨부한 기준 그림: ref/poppy_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of a little village girl.
+
+Redraw ONLY the exact SIDE PROFILE figure (the second one, facing left) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP_ALL}
+
+{FLAT}
+```
+
+### ref/poppy_expr
+
+첨부한 기준 그림: ref/poppy_front, 초상 poppy
+
+```text
+Create one image: a FACE TEXTURE EXPRESSION SHEET for 3D modeling of the little girl in the attached references.
+
+LAYOUT: exactly 8 heads in a strict grid of 4 columns and 2 rows. Every head is the SAME head in the exact same straight orthographic front view, exact same size, exact same position inside its cell, perfectly symmetrical, no tilt. All hair is completely hidden under a plain tight white cloth cap pulled back to the hairline, so the whole forehead and both complete eyebrows are visible. No goggles, no hat, no monocle, bare neck. Only the eyebrows, eyes and mouth change.
+
+{EXPRESSIONS}
+
+FACE: big round olive-green eyes, thin ginger eyebrows, small freckles over the nose and cheeks, tiny simple nose; same drawing style and same facial features as the first reference. The skin is ONE perfectly flat even color with no shading, no blush gradients and no shadow.
+
+{FLAT}
+```
+
+### ref/shopkeeper_turn
+
+첨부한 기준 그림: 초상 shopkeeper, ref/kai_turn
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the merchant in the FIRST attached image. Exact same character and costume design as that image, but redrawn in the ink drawing style of the second image.
+
+{GUIDE}
+
+{LAYOUT4}
+
+{POSE_A}
+
+PROPORTIONS: stylized RPG character about 5 heads tall: portly middle-aged man with a big round belly, wide shoulders, thick forearms, short sturdy legs.
+
+COSTUME: bald on top with fluffy brown hair around the sides and the back of the head, thick brown eyebrows, a big curled brown handlebar moustache, a jovial shrewd face, a round brass monocle over HIS LEFT eye with a thin chain to his waistcoat; a cream white shirt with a folded collar and the sleeves rolled up above the elbows, bare forearms; a red bow tie; a dark brown waistcoat; over it a beige canvas work apron from the chest down to the knees with stitched edges, held by two leather straps with brass buckles over the shoulders and a leather tie around the waist, a round brass emblem (a gear with a pair of balance scales) on the chest of the apron and one wide pocket with two small tools; dark brown trousers; brown leather shoes with thick soles; bare hands.
+
+{FLAT}
+```
+
+### ref/shopkeeper_front
+
+첨부한 기준 그림: ref/shopkeeper_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of a portly merchant.
+
+Redraw ONLY the straight FRONT VIEW figure (the first one on the left) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP_ALL}
+
+Arms straight in the same A-pose, both bare hands fully visible with separated fingers.
+
+{FLAT}
+```
+
+### ref/shopkeeper_side
+
+첨부한 기준 그림: ref/shopkeeper_turn
+
+```text
+Create one image, portrait orientation. The attached image is the approved turnaround sheet of a portly merchant.
+
+Redraw ONLY the exact SIDE PROFILE figure (the second one, facing left) as ONE single large full-body figure that fills almost the full height of the image, centered, from hair tip to boot soles with a small margin. {KEEP_ALL}
+
+{FLAT}
+```
+
+### ref/shopkeeper_expr
+
+첨부한 기준 그림: ref/shopkeeper_front, 초상 shopkeeper
+
+```text
+Create one image: a FACE TEXTURE EXPRESSION SHEET for 3D modeling of the merchant in the attached references.
+
+LAYOUT: exactly 8 heads in a strict grid of 4 columns and 2 rows. Every head is the SAME head in the exact same straight orthographic front view, exact same size, exact same position inside its cell, perfectly symmetrical, no tilt. He is completely bald and clean-shaven in this sheet: NO moustache, no beard, no side hair, no monocle, bare neck, so the whole forehead, both complete eyebrows, the upper lip and the whole mouth are visible. Only the eyebrows, eyes and mouth change.
+
+{EXPRESSIONS}
+
+FACE: small lively brown eyes, thick brown eyebrows, round cheeks, a broad round nose; same drawing style and same facial features as the first reference. The skin is ONE perfectly flat even color with no shading, no blush gradients and no shadow.
+
+{FLAT}
+```
+
+### ref/knight_turn
+
+첨부한 기준 그림: 앞서 쓰던 모델의 화면, 초상 knight
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the clockwork knight.
+
+{ROUGH}
+
+{LAYOUT4_M}
+
+POSE: neutral A-pose, standing straight and symmetrical, legs slightly apart, arms held about 25 degrees away from the body, fists loosely closed. It holds NO weapon.
+
+DESIGN: a heavy stout suit of living armour about 4 heads tall with broad shoulders: riveted black-iron plates with worn brass edges; bucket helm with a brass cross, two narrow glowing orange eye slits, a hinged visor with vertical breathing slits and a dark red crest; thick gorget; two overlapping domed pauldrons on each shoulder, brass above black iron, with a small gear boss; layered lames on the upper arms, round brass elbow cups, flared gauntlets with brass rims and black segmented fingers; breastplate with a torn dark red tabard that carries a brass gear emblem and hangs in rags to the knees at the front and at the back; wide belt; black-iron thigh plates, round brass knee cups, greaves and broad armoured boots with brass toe caps; black mechanical gaps between the plates; a big brass wind-up key in the middle of the back.
+
+{FLAT}
+```
+
+### ref/knight_axe
+
+첨부한 기준 그림: 초상 knight, ref/knight_turn
+
+```text
+Create one image, landscape orientation: an orthographic PROP MODEL SHEET of only the halberd of the clockwork knight in the attached references. Nothing else is drawn.
+
+LAYOUT: one single large halberd lying exactly horizontal, seen exactly from the side, blade head on the right, filling almost the full width of the image.
+
+DESIGN: a long dark red-brown wooden pole with leather wrapping in the middle and a brass spike cap at the left end; a riveted brass socket with a small gear; a long steel spear point; one big broad curved steel axe blade below and a short steel hook spike above; worn, nicked edges.
+
+{FLAT}
+```
+
+### ref/carillon_turn
+
+첨부한 기준 그림: 앞서 쓰던 모델의 화면, 초상 grand_carillon
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the giant living bell.
+
+{ROUGH}
+
+{LAYOUT4_M}
+
+POSE: floating upright, symmetrical, both hammer arms hanging down at its sides.
+
+DESIGN: a huge ancient cast-bronze bell with a face: dark aged bronze with green patina streaks, chipped flared rim, two engraved ornament bands with scrolls and unreadable runes, rows of rivets; a big round clock dial face in a thick riveted brass ring on the front of the bell, ivory dial, two keyhole-shaped eyes, clock hands like eyebrows; on the crown a brass collar, black-iron hanging loops and three gears; four striker hammers fanned out behind the top; two long black-iron arms with round screwed brass shoulder and elbow joints, pistons and cables, each ending in a massive black-iron hammer drum with brass rings; a brass pendulum with a gear disc hangs out of the bottom. A long thin black needle is stuck in the crown and drips black ink.
+
+{FLAT}
+```
+
+### ref/beetle_turn
+
+첨부한 기준 그림: 앞서 쓰던 모델의 화면, 초상 beetle
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the clockwork rhinoceros beetle.
+
+{ROUGH}
+
+{LAYOUT4_M}
+
+POSE: standing low and horizontal on all six legs like a real beetle, body parallel to the ground, symmetrical.
+
+DESIGN: a heavy six-legged mechanical rhinoceros beetle: two big domed wing cases of riveted hammered brass plates with a few copper repair patches, a raised centre seam and an engraved gear on each case; a separate brass collar plate (pronotum) with one short forward horn; a round head with two glowing emerald-green glass eyes in brass sockets, short black-iron jaws, and one long thick horn that rises from the nose, curves up and back and ends in a sharp bare steel tip with a copper ring; black-iron underside with visible springs; six jointed legs with brass upper plates, round screwed joints, black-iron shins and small claws.
+
+{FLAT}
+```
+
+### ref/wisp_turn
+
+첨부한 기준 그림: 앞서 쓰던 모델의 화면, 초상 wisp
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the winged lantern spirit.
+
+{ROUGH}
+
+{LAYOUT4_M}
+
+POSE: floating upright, symmetrical, the two small wings spread to the sides.
+
+DESIGN: a hexagonal ship lantern of aged riveted brass: stepped dome roof with a pierced chimney and a carrying ring, six curved brass bars with small pointed-arch tracery at the top of every glass pane, a stepped base with a round knob, tiny screws and engraved lines; the glass panes are EMPTY and dark (no flame, no face); one small gear and three to four overlapping copper feathers form a wing at each side. No orbit rings in this drawing.
+
+{FLAT}
+```
+
+### ref/moth_turn
+
+첨부한 기준 그림: 앞서 쓰던 모델의 화면, 초상 prism_moth
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of the clockwork moth, WITHOUT its wings.
+
+{ROUGH}
+
+{LAYOUT4_M}
+
+POSE: floating upright, symmetrical, small arms folded in front of the chest. The four wings are NOT drawn at all, only their small round brass wing joints on the back are visible, so the whole body is visible.
+
+DESIGN: round ivory-coloured metal head plates with two big round dark lens eyes in thick riveted brass rings, two thin feathery black-iron antennae with small curled tips, a fluffy collar made of overlapping ivory petals, a brass chest with a purple gem in a setting and visible small gears, four thin jointed brass arms with tiny claws, a fat striped abdomen of five overlapping brass rings that gets thinner towards a pointed tip and curves slightly forward.
+
+{FLAT}
+```
+
+### ref/tortoise_turn
+
+첨부한 기준 그림: 초상 strongbox_tortoise, 앞서 쓰던 모델의 화면
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of a mechanical strongbox tortoise.
+
+The FIRST attached image is the finished character art: the design, the shapes, the materials, the ornaments and the friendly personality must match it. The SECOND attached image shows the rough 3D blockout of the same creature: take only the overall size, the four standing legs and the position of the head from it, NOT the box shape: the shell is the round dome of the first image.
+
+{LAYOUT4_K}
+
+POSE: standing on all four short thick legs, head stretched a little forward at half height, body symmetrical. It holds nothing. No smoke.
+
+DESIGN: a heavy tortoise whose high domed shell is a round bank safe: riveted black-iron shell plates, broad brass bands with engraved scroll ornaments, a thick wavy brass rim along the lower edge, a brass fleur-de-lis finial on top; a big round brass combination dial with a ticked ring is set in the front of the shell above the head; on each flank a thick iron-and-brass hinge with a round pin; at the back a brass keyhole plate and a short stubby iron tail. The head is smooth dark steel with a blunt beak, riveted cheek plates and two sad glowing amber eyes; a short segmented neck; four thick legs of dark steel plates with rivets, brass ankle rings and blunt claws; a cream-coloured segmented belly plate.
+
+{INKED}
+
+{FLAT}
+```
+
+### ref/toad_turn
+
+첨부한 기준 그림: 초상 bellows_toad, 앞서 쓰던 모델의 화면
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of a friendly clockwork frog automaton whose body is an accordion bellows.
+
+The FIRST attached image is the finished character art: the design, the shapes, the materials, the ornaments and the friendly personality must match it. The SECOND attached image shows the rough 3D blockout of the same creature: take the overall size and the arrangement of its parts from it.
+
+{LAYOUT4_K}
+
+POSE: sitting low on its four short legs like a real frog, body symmetrical, looking straight ahead, the round copper horn of its mouth pointing straight forward.
+
+DESIGN: a heavy wide clockwork frog about as high as it is wide. The body is one big round accordion bellows of dark red-brown leather with deep horizontal folds, held in a cage of riveted brass straps: a front hoop, one strap over each flank and a rear hoop. A broad brass head plate lies over the front top of the body; on it stand two big round pressure-gauge eyes in thick riveted brass housings, ivory dials with a thin red needle and half-closed brass eyelids. The mouth is a short wide round copper horn, like the bell of a tuba, with a rolled rim and a dark inside. On the back: a small vented brass box, a brass filler cap and a small valve wheel on a pipe. Four short stout brass legs with round screwed joints; every foot has three round brass toes with black rubber between them.
+
+{INKED}
+
+{FLAT}
+```
+
+### ref/golem_turn
+
+첨부한 기준 그림: 초상 golem, 앞서 쓰던 모델의 화면
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of a giant furnace golem.
+
+The FIRST attached image is the finished character art: the design, the shapes, the materials, the ornaments and the friendly personality must match it. The SECOND attached image shows the rough 3D blockout of the same creature: take the pose, the proportions and the arrangement of its parts from it.
+
+{LAYOUT4_K}
+
+POSE: neutral standing pose, legs slightly apart, arms hanging a little away from the body, big fists loosely closed, symmetrical except for the chimney. No smoke, no sparks.
+
+DESIGN: a huge broad-shouldered automaton built like a locomotive boiler: riveted black-iron body with worn brass bands; a round furnace door with thick bars in the middle of the chest, a brass ring with screws around it, orange fire behind the bars; a tiny domed helmet head with a narrow glowing eye slit sunk between the shoulders; two enormous round shoulder shells of hammered brass and black iron; thick pistoned upper arms, massive forearm gauntlets with brass rims and small glowing vent slits, giant black-iron fists with square knuckles; a short waist with a brass belt; short heavy legs with round brass knee bolts and wide riveted iron boots with brass toe caps; a thick chimney with a brass collar behind HIS LEFT shoulder, a copper water tank and pipes on the back, small pressure gauges on the chest.
+
+{INKED}
+
+{FLAT}
+```
+
+### ref/pippe_turn
+
+첨부한 기준 그림: 초상 pippe, 앞서 쓰던 모델의 화면
+
+```text
+Create one image: a professional 3D-modeling TURNAROUND SHEET (orthographic model sheet) of a living upright pipe organ with a friendly face.
+
+The FIRST attached image is the finished character art: the design, the shapes, the materials, the ornaments and the friendly personality must match it. The SECOND attached image shows the rough 3D blockout of the same creature: take the overall size and the arrangement of its parts from it.
+
+{LAYOUT4_K}
+
+POSE: standing still, symmetrical. No smoke.
+
+DESIGN: an old upright parlour organ of dark carved walnut wood that is alive. The upper case is the head: a gently rounded front with two round rose-window eyes of glowing warm yellow glass with thin tracery, small carved brass eyebrows and a brass ornament on the forehead; below the eyes a curved keyboard with ivory and black keys between two wooden lips forms a wide smiling mouth. Behind the head rises a fan of nine to eleven brass organ pipes with flue mouths and small engravings, the middle ones longest. Carved wooden volutes and rounded shoulders with brass edging at both sides. The lower case is a panelled walnut cabinet with brass scrollwork inlays, small brass knobs, a row of short wooden foot pedals sticks out at the bottom front, and the whole organ stands on four round brass ball feet. The back is a plain planked wooden wall with brass braces, a leather bellows and one gear.
+
+{INKED}
 
 {FLAT}
 ```

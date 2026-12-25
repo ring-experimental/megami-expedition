@@ -1,10 +1,10 @@
 # Asset Spec — Megami Expedition (prototype)
 
-> **2026-12-25:** the game now draws everything in the ink style and most models here were replaced (see [docs/ASSETS.md](../../docs/ASSETS.md)).
-> These scripts still build the ones that are left: `golem`, `bellows_toad`, `strongbox_tortoise`, `npc_marta`, `npc_poppy`, `npc_shopkeeper`,
-> `props.glb` (`prop_airship`, `prop_gear_monument`, `prop_pipe_arch`, `prop_vent`) and `props2.glb`. The game repaints their materials on load
-> (`src/gfx/convert.ts`): base colours and the `glow_*` / `jelly_*` prefixes still count, roughness and metalness only tell metal from cloth.
-> Sections about other models are kept for reference.
+> **2026-12-26:** the game now draws everything in the ink style and every character and most props here were replaced (see [docs/ASSETS.md](../../docs/ASSETS.md)).
+> These scripts still build the props that are left (`build_env.sh`): `props.glb` (`prop_airship`, `prop_gear_monument`, `prop_pipe_arch`, `prop_vent`)
+> and `props2.glb` (`prop_house`, `prop_locomotive`, `prop_nail_board`, `prop_chimney`, `prop_drive_shaft`). The game repaints their materials on load
+> (`src/gfx/convert.ts`): base colours and the `glow_*` prefix still count, roughness and metalness only tell metal from cloth, and the material's name
+> picks a drawn texture such as brick, wood grain or slate (`src/gfx/tiles.ts`). Sections about other models are kept for reference.
 
 Theme: **steampunk + magic** (brass/copper/iron machinery, steam, leather & cloth, glowing aether crystals and runes).
 Style: stylized, chunky readable silhouettes, slightly cute proportions (big heads/hands OK).

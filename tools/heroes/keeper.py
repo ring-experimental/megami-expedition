@@ -1,4 +1,4 @@
-"""비블리(가게 주인): 벗어진 머리와 카이저수염, 외알 안경, 톱니 저울 무늬 앞치마. 치수는 art-src/ref의 돌려 본 설정화(shopkeeper_turn)에서 읽었다"""
+"""상점 주인: 벗어진 머리와 카이저수염, 외알 안경, 톱니 저울 무늬 앞치마. 치수는 art-src/ref의 돌려 본 설정화(shopkeeper_turn)에서 읽었다"""
 import os
 from folk import *
 from atlas import Part
