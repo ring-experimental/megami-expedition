@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { Animator } from '../anim/rig';
+import { makeAnim, type Anim } from '../anim/actorAnim';
 import { SteamVent } from '../fx/effects';
-import { getModel } from '../core/assets';
+import { flashModel, getModel } from '../core/assets';
 import type { Member } from '../game/state';
 import { State } from '../game/state';
 import { HEROES, SPECIES, type HeroDef, type SpeciesDef } from '../data/units';
 import type { Element, Stats, StatusId } from '../data/types';
 import type { PartEffect } from '../data/parts';
+import type { Actor } from '../models/actor';
 
 let uidSeq = 0;
 
@@ -28,7 +29,7 @@ export class BUnit {
   hero?: HeroDef;
   obj = new THREE.Group();
   model: THREE.Object3D;
-  anim: Animator;
+  anim: Anim;
   home = new THREE.Vector3();
   homeYaw = 0;
   ct = 0;
@@ -91,7 +92,7 @@ export class BUnit {
     if (this.species) this.model.scale.setScalar(this.species.scale * this.species.battleScale);
     this.obj.add(this.model);
     const arche = this.hero ? 'humanoid' : this.species!.archetype;
-    this.anim = new Animator(this.model, arche);
+    this.anim = makeAnim(this.model, arche);
     const sp = this.anim.rig.get('steam_point');
     if (sp) this.steam = new SteamVent(sp, this.hero ? 'pack' : 'chimney', this.scl);
   }
@@ -103,6 +104,8 @@ export class BUnit {
   get scl() { return this.species ? this.species.scale * this.species.battleScale : 1; }
   get height() { return this.hero ? (this.hero.id === 'kai' ? 1.8 : 1.65) : this.species!.height * this.scl; }
   get radius() { return this.hero ? 0.5 : this.species!.radius * this.scl; }
+  /** The light it carries, if any (models/actor.ts). */
+  get lamp() { return (this.model.userData.actor as Actor | undefined)?.light; }
   get isMonster() { return !this.hero; }
   get pos() { return this.obj.position; }
 
@@ -143,11 +146,7 @@ export class BUnit {
     this.anim.update(dt);
     if (this.flashT > 0) {
       this.flashT -= dt;
-      const k = Math.max(0, this.flashT / 0.15);
-      this.model.traverse((o) => {
-        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-        if (m && 'emissive' in m && !m.name.startsWith('glow_')) m.emissive.setRGB(k, k, k);
-      });
+      flashModel(this.model, Math.max(0, this.flashT / 0.15));
     }
   }
 }

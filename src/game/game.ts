@@ -1,13 +1,14 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Input } from '../core/input';
 import { Sfx } from '../core/audio';
-import { getModel, getProp, loadModels, missingModels, MODEL_NAMES, propNames } from '../core/assets';
-import { patchObject, uploadFakeLights } from '../fx/fakeLights';
-import { Graphics, QUALITY } from './graphics';
+import { getModel, getProp, loadModels, MODEL_NAMES, propNames } from '../core/assets';
+import type { Effects } from '../fx/effects';
+import { uploadFakeLights } from '../fx/fakeLights';
+import { Detail } from '../gfx/heroes';
+import { G } from '../gfx/ink';
+import { createPost } from '../gfx/post';
+import { texturesReady, type Sky } from '../gfx/sky';
+import { Graphics } from './graphics';
 import { UI } from '../ui/ui';
 import { artSrc } from '../ui/art';
 import { Menus } from '../ui/menus';
@@ -23,11 +24,19 @@ import type { Difficulty } from '../data/types';
 
 type Mode = 'loading' | 'title' | 'field' | 'battle' | 'transition';
 
+/** Something `Game.draw` can put on screen: the field or a battle. */
+export interface View {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  fx: Effects;
+  sky: Sky;
+  /** last touches before rendering (where shadows and grass follow, what is seen through) */
+  prepare(): void;
+}
+
 export class Game {
   renderer: THREE.WebGLRenderer;
-  composer: EffectComposer;
-  renderPass: RenderPass;
-  bloom: UnrealBloomPass;
+  post: ReturnType<typeof createPost>;
   ui: UI;
   menus!: Menus;
   field!: FieldMode;
@@ -35,7 +44,9 @@ export class Game {
   story!: Story;
   mode: Mode = 'loading';
   paused = false;
-  private clock = new THREE.Clock();
+  private last = 0;
+  private drawn: View | null = null;
+  private frameNo = 0;
   private pauseOpenedAt = 0;
   private titleT = 0;
   /** Paused frames don't change: render one, then let the GPU idle (and the menu stay smooth). */
@@ -45,20 +56,16 @@ export class Game {
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     // no canvas MSAA: the scene is drawn into the composer's target, the canvas only gets the final
     // full-screen quad (antialiasing, when enabled, is MSAA on that target — see applyQuality)
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
     Graphics.init(this.renderer.getContext());
     Graphics.onChange = () => this.applyQuality();
+    // the ink shaders do their own shading; the last pass (gfx/post.ts) does tone and sRGB
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.composer = new EffectComposer(this.renderer);
-    this.renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.35, 1.05);
-    this.composer.addPass(this.renderPass);
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false; // see draw()
+    this.post = createPost(this.renderer);
     this.ui = new UI(uiRoot);
     Input.init(canvas);
     window.addEventListener('resize', () => this.resize());
@@ -90,9 +97,14 @@ export class Game {
     const key = artSrc('ui/key_art');
     loading.className = key ? 'loading art' : 'loading';
     loading.innerHTML = `${key ? `<img class="ld-art" src="${key}" alt="">` : ''}<div class="ld-title">MEGAMI EXPEDITION</div><div class="ld-bar"><div class="ld-fill"></div></div><div class="ld-text">에테르 압력 충전 중...</div>`;
-    const fill = loading.querySelector('.ld-fill') as HTMLElement;
-    await loadModels((d, t) => (fill.style.width = `${(d / t) * 100}%`));
-    const missing = missingModels();
+    const fill = loading.querySelector('.ld-fill') as HTMLElement, text = loading.querySelector('.ld-text') as HTMLElement;
+    try {
+      await loadModels(this.renderer, (d, t) => (fill.style.width = `${(d / t) * 100}%`));
+    } catch (e) {
+      text.textContent = '모델을 내려받지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.';
+      console.error(e);
+      return;
+    }
     await new Promise((r) => setTimeout(r, 50));
     this.story = new Story(this);
     this.field = new FieldMode(this);
@@ -101,115 +113,109 @@ export class Game {
     this.battle = new BattleMode(this);
     this.menus = new Menus(this);
     this.applyQuality();
-    (loading.querySelector('.ld-text') as HTMLElement).textContent = '셰이더 준비 중...';
+    text.textContent = '셰이더 준비 중...';
     await this.warmUp();
     loading.classList.add('out');
     setTimeout(() => loading.remove(), 600);
-    if (missing.length) this.ui.toast(`누락된 모델(임시 도형 사용): ${missing.join(', ')}`, 'red', 6000);
     if (Graphics.integrated) {
       this.ui.toast(`⚠ 브라우저가 CPU 내장 그래픽(<b>${Graphics.gpu.replace(/^ANGLE \(|\)$/g, '')}</b>)으로 실행 중입니다. 외장 그래픽카드가 있다면 Windows 설정 → 시스템 → 디스플레이 → 그래픽에서 브라우저를 <b>고성능</b>으로 지정하거나 모니터를 그래픽카드에 연결하세요. <span class="dim">(그래픽 품질을 '낮음'으로 시작합니다 · 메뉴 → 설정)</span>`, 'red', 12000);
     }
     this.showTitle();
-    this.clock.getDelta();
+    this.lap();
     this.renderer.setAnimationLoop(() => this.frame());
   }
 
   /**
-   * Compile every shader the game will need behind the loading screen, including the shadow-depth
-   * variants (`compile()` skips those) and the battle versions of all unit models (the battle scene
-   * has different lights, so field programs don't cover it). Without this the first battle / first
-   * effect of each kind froze the game while ANGLE compiled programs.
+   * Compile every shader and upload every texture the game will need behind the loading screen,
+   * including the shadow-depth variants (`compile()` skips those). Without this the first battle /
+   * first effect of each kind froze the game while ANGLE compiled programs. Both scenes have the same
+   * single light, so a material drawn in one is ready for the other.
    */
   private async warmUp() {
-    const r = this.renderer;
-    const b = this.battle;
-    const tmp: [THREE.Scene, THREE.Object3D][] = [];
-    // every unit model in the battle scene (its lights differ from the field's → separate programs)
-    MODEL_NAMES.filter((n) => n !== 'props' && n !== 'props2' && n !== 'arena').forEach((n, i) => {
-      const m = getModel(n);
-      m.position.set(((i % 8) - 4) * 2.2, 0, Math.floor(i / 8) * 3 - 3); // inside the battle key light's shadow frustum
+    const r = this.renderer, b = this.battle, f = this.field;
+    const tmp: THREE.Object3D[] = [];
+    // every creature, person and prop: chapter 1's other zones use ones the opening field doesn't show
+    [...MODEL_NAMES.map((n) => getModel(n)), ...propNames().map((n) => getProp(n))].forEach((m, i) => {
+      m.position.set(((i % 8) - 4) * 2.2, 0, Math.floor(i / 8) * 3 - 6); // inside the sun's shadow frustum
       b.scene.add(m);
-      tmp.push([b.scene, m]);
+      tmp.push(m);
     });
-    const proj = this.field.warmObject();
-    this.field.scene.add(proj);
-    tmp.push([this.field.scene, proj]);
-    // chapter 1 props and NPCs only appear in other zones — compile them in the field scene too
-    [...propNames('props2').map((n) => getProp(n)), ...(['npc_marta', 'npc_bail', 'npc_poppy', 'npc_shopkeeper', 'grand_carillon', 'cograt', 'knight', 'wisp'] as const).map((n) => getModel(n))].forEach((o, i) => {
-      o.position.set(((i % 6) - 3) * 3, 0, -20 - Math.floor(i / 6) * 4);
-      this.field.scene.add(o);
-      tmp.push([this.field.scene, o]);
-    });
+    f.scene.add(tmp[tmp.push(f.warmObject()) - 1]);
+    b.stage.showAll();
     // one of every one-shot effect, in both scenes
-    const teles = [b, this.field].map(({ fx, scene }) => {
-      const p = new THREE.Vector3(0, 1, 0);
-      fx.ring(p, 0xffffff); fx.slash(p, 0, 0xffffff); fx.flash(p, 0xffffff); fx.pillar(p, 0xffffff);
-      fx.shards(p); fx.bolt(p); void fx.projectile(p, p.clone().setX(2), 0xffffff);
-      fx.sparks.emit(p); fx.smoke.emit(p);
+    const views: View[] = [f, b];
+    const teles = views.map(({ fx, scene }) => {
+      const p = new THREE.Vector3(0, 1, 0), c = '#ffffff';
+      fx.ring(p, { r: 1 }); fx.ring(p, { r: 1, face: true }); fx.slash(p, { yaw: 0 }); fx.flash(p, c); fx.pillar(p, c); fx.bolt(p, p.clone().setY(3)); fx.glyph(p, {});
+      for (const el of ['phys', 'fire', 'frost', 'volt', 'aether'] as const) { fx.impact(el, p); void fx.shot(p, p.clone().setX(2), { c }); }
+      fx.spark(p, c); fx.star(p); fx.scrap(p, 4); fx.steam(p, 2); fx.dust(p, 2); fx.motes(p);
       fx.update(0.01); // effects set their real scale/opacity on the first update
       const t = fx.telegraph(scene, 4, 1);
       t.set(0.5);
       return t;
     });
-    const scenes = [[this.field.scene, this.field.camera, this.field.fx.lights], [b.scene, b.camera, b.fx.lights]] as const;
     // draw everything regardless of the camera: anything culled here would compile mid-game instead
     const culled: THREE.Object3D[] = [];
-    for (const [scene] of scenes) {
-      patchObject(scene);
-      scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
-    }
+    for (const { scene } of views) scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
     try {
-      // compile for the composer's target (tone mapping happens in OutputPass, so the scene programs
-      // differ from what a plain compile-to-canvas would build)
-      r.setRenderTarget(this.composer.renderTarget1);
-      await Promise.all(scenes.map(([scene, camera]) => r.compileAsync(scene, camera)));
+      r.setRenderTarget(this.post.composer.renderTarget1);
+      await Promise.all(views.map((v) => r.compileAsync(v.scene, v.camera)));
     } catch {
       /* compileAsync unsupported → the renders below still compile synchronously */
     } finally {
       r.setRenderTarget(null);
     }
+    await texturesReady();
     // real frames: shadow-depth programs (incl. skinned) are only built while rendering shadows
-    for (const [scene, camera, lights] of scenes) {
-      r.shadowMap.needsUpdate = true;
-      uploadFakeLights(lights, camera);
-      this.renderPass.scene = scene;
-      this.renderPass.camera = camera;
-      this.composer.render(0);
-    }
+    for (const v of views) this.draw(v, 0, true);
     for (const o of culled) o.frustumCulled = true;
-    for (const [scene, o] of tmp) scene.remove(o);
+    for (const o of tmp) o.removeFromParent();
     for (const t of teles) t.remove();
+    b.stage.show('plain');
     b.fx.clear();
-    this.field.fx.clear();
+    f.fx.clear();
+  }
+
+  /**
+   * The one place a frame is drawn. The ink shaders share one set of light, sky and fog values
+   * (gfx/ink.ts `G`), so they are written here for the view about to be rendered.
+   * `whole`: redraw the shadows even on presets that skip frames.
+   */
+  draw(view: View, dt = 0, whole = false) {
+    const q = Graphics.preset, { composer, renderPass } = this.post;
+    view.prepare();
+    view.sky.apply();
+    uploadFakeLights(view.fx.lights, view.camera, q.lights);
+    Detail.pick(view.camera);
+    this.renderer.shadowMap.needsUpdate = whole || view !== this.drawn || this.frameNo % q.shadowEvery === 0;
+    this.frameNo++;
+    this.drawn = view;
+    renderPass.scene = view.scene;
+    renderPass.camera = view.camera;
+    composer.render(dt);
   }
 
   /** Apply the graphics preset + dynamic-resolution step (pixel budget, shadows, bloom, MSAA). */
   applyQuality() {
-    const q = QUALITY[Graphics.quality];
+    const q = Graphics.preset, { composer, bloom } = this.post;
     if (q.msaa !== this.msaa) {
       this.msaa = q.msaa;
       // three only takes the sample count at creation → rebuild the composer's targets
       const size = this.renderer.getSize(new THREE.Vector2());
       const rt = new THREE.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), { type: THREE.HalfFloatType, samples: q.msaa });
-      this.composer.reset(rt);
+      composer.reset(rt);
     }
-    this.bloom.enabled = q.bloom;
-    for (const scene of [this.field?.scene, this.battle?.scene]) {
-      scene?.traverse((o) => {
-        const l = o as THREE.DirectionalLight;
-        if (!l.isDirectionalLight || !l.castShadow || l.shadow.mapSize.x === q.shadowSize) return;
-        l.shadow.mapSize.set(q.shadowSize, q.shadowSize);
-        l.shadow.map?.dispose();
-        l.shadow.map = null; // recreated at the new size on the next shadow render
-      });
-    }
+    bloom.enabled = q.bloom;
+    G.uQ.value = q.level;
+    for (const v of [this.field, this.battle]) v?.sky.shadowSize(q.shadowSize);
+    this.drawn = null; // shadows are redrawn at the new size
     this.resize();
   }
 
   /** Drawing-buffer pixel ratio: device ratio, capped by the preset's megapixel budget, times the dynamic step. */
   private pixelRatio(w: number, h: number) {
     let pr = Math.min(window.devicePixelRatio || 1, 2);
-    const budget = QUALITY[Graphics.quality].maxMP * 1e6;
+    const budget = Graphics.preset.maxMP * 1e6;
     if (w * h * pr * pr > budget) pr = Math.sqrt(budget / (w * h));
     return pr * Graphics.scale;
   }
@@ -220,8 +226,9 @@ export class Game {
     const pr = this.pixelRatio(w, h);
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h);
-    this.composer.setPixelRatio(pr);
-    this.composer.setSize(w, h);
+    this.post.composer.setPixelRatio(pr);
+    this.post.composer.setSize(w, h);
+    G.uRes.value.set(w * pr, h * pr);
     this.pauseRendered = false;
     this.ui.resize(w, h);
     this.field?.resize(w, h);
@@ -252,7 +259,7 @@ export class Game {
     this.mode = next;
     switch (next) {
       case 'title':
-        // the title backdrop orbits the plains' clock tower
+        // the title backdrop is the plains' clock tower
         if (this.field.zone.id !== 'plains') this.field.loadZone('plains');
         this.titleT = 0;
         this.ui.camera = this.field.camera;
@@ -335,7 +342,7 @@ export class Game {
   async startBattle(req: BattleRequest): Promise<{ result: BattleResult; report: BattleReport }> {
     if (this.mode !== 'field') return { result: 'fled', report: this.battle.report };
     // freeze the frame the contact happened on (the field stops updating while in 'transition')
-    const shot = this.snapshot(this.field.scene, this.field.camera, this.field.fx.lights);
+    const shot = this.snapshot(this.field);
     const focus = req.source ? this.ui.project(req.source.pos.clone().lerp(req.source.topPos(), 0.5)) : null;
     this.setMode('transition');
     Sfx.play('battle_start');
@@ -384,14 +391,11 @@ export class Game {
   }
 
   /**
-   * Render one frame of `scene` and copy it to a 2D canvas (read right after rendering, so the
+   * Render one frame of `view` and copy it to a 2D canvas (read right after rendering, so the
    * drawing buffer is still intact). Capped at 1920 px wide: it's only shown for a moment.
    */
-  private snapshot(scene: THREE.Scene, camera: THREE.Camera, lights: Parameters<typeof uploadFakeLights>[0]) {
-    uploadFakeLights(lights, camera);
-    this.renderPass.scene = scene;
-    this.renderPass.camera = camera;
-    this.composer.render(0);
+  snapshot(view: View) {
+    this.draw(view, 0, true);
     const src = this.renderer.domElement;
     const k = Math.min(1, 1920 / src.width);
     const c = document.createElement('canvas');
@@ -401,8 +405,15 @@ export class Game {
     return c;
   }
 
+  /** Seconds since the last call. */
+  private lap() {
+    const now = performance.now(), dt = (now - this.last) / 1000;
+    this.last = now;
+    return dt;
+  }
+
   private frame() {
-    const real = this.clock.getDelta();
+    const real = this.lap();
     // dynamic resolution: only from real gameplay frames (menus/pauses idle the GPU)
     if ((this.mode === 'field' || this.mode === 'battle') && !this.paused && Graphics.sample(real)) this.resize();
     this.tick(Math.min(real, 1 / 20), true);
@@ -418,7 +429,7 @@ export class Game {
       this.tick(1 / 60, render && i === steps - 1);
       await yieldTask();
     }
-    this.clock.getDelta();
+    this.lap();
   }
 
   private tick(dt: number, render: boolean) {
@@ -431,30 +442,22 @@ export class Game {
     if (this.mode === 'field' && !this.paused) this.quickKeys();
     if ((this.mode === 'field' || this.mode === 'battle') && !this.paused) State.current.playTime += dt;
 
-    let scene: THREE.Scene, camera: THREE.Camera;
+    if (!this.paused) G.uTime.value += dt;
+    let view: View = this.field;
     if (this.mode === 'battle') {
       this.battle.update(dt);
-      scene = this.battle.scene;
-      camera = this.battle.camera;
-    } else {
-      if (this.mode === 'title') {
-        this.titleT += dt;
-        this.field.update(dt);
-        const a = this.titleT * 0.06;
-        this.field.camera.position.set(Math.sin(a) * 24, 9 + Math.sin(this.titleT * 0.2) * 1.5, -30 + Math.cos(a) * 24);
-        this.field.camera.lookAt(0, 7, -46);
-      } else if (!this.paused && this.mode !== 'transition') {
-        this.field.update(dt);
-      }
-      scene = this.field.scene;
-      camera = this.field.camera;
-    }
+      view = this.battle;
+    } else if (this.mode === 'title') {
+      this.titleT += dt;
+      this.field.update(dt);
+      // a slow swing before the clock tower's face
+      const a = Math.sin(this.titleT * 0.05) * 0.5 + 0.25;
+      this.field.camera.position.set(Math.sin(a) * 40, 6 + Math.sin(this.titleT * 0.13) * 2, -52 + Math.cos(a) * 40);
+      this.field.camera.lookAt(0, 17, -52);
+    } else if (!this.paused && this.mode !== 'transition') this.field.update(dt);
     this.ui.update(dt);
     if (render && !(this.paused && this.pauseRendered)) {
-      uploadFakeLights(this.mode === 'battle' ? this.battle.fx.lights : this.field.fx.lights, camera);
-      this.renderPass.scene = scene;
-      this.renderPass.camera = camera;
-      this.composer.render(dt);
+      this.draw(view, dt);
       if (this.paused) this.pauseRendered = true;
     }
     Input.endFrame();

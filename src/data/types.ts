@@ -3,7 +3,7 @@ export const ELEMENT_NAME: Record<Element, string> = {
   phys: '물리', fire: '화염', frost: '냉기', volt: '번개', aether: '에테르',
 };
 export const ELEMENT_COLOR: Record<Element, number> = {
-  phys: 0xfff1d0, fire: 0xff7a2a, frost: 0x8fe8ff, volt: 0xfff04a, aether: 0xc58bff,
+  phys: 0xf2c94c, fire: 0xff8a3c, frost: 0x8fe0f5, volt: 0xffe27a, aether: 0xb48aff,
 };
 
 export interface Stats { hp: number; atk: number; mag: number; def: number; res: number; spd: number; }

@@ -18,12 +18,18 @@ export interface QualityPreset {
   bloom: boolean;
   /** MSAA samples on the composer's scene target (canvas MSAA is useless behind post-processing). */
   msaa: number;
+  /** 0 low · 1 medium · 2 high: how much the ink shaders, grass and far models spend (G.uQ, gfx/ink.ts). */
+  level: 0 | 1 | 2;
+  /** fake lights shaded per pixel (fx/fakeLights.ts) */
+  lights: number;
+  /** redraw the shadow map every n-th frame */
+  shadowEvery: number;
 }
 
 export const QUALITY: Record<Quality, QualityPreset> = {
-  low: { name: '낮음', desc: '내장 그래픽용 · 블룸 끔', maxMP: 1.0, shadowSize: 1024, bloom: false, msaa: 0 },
-  medium: { name: '보통', desc: '1080p급 해상도 상한', maxMP: 2.1, shadowSize: 2048, bloom: true, msaa: 0 },
-  high: { name: '높음', desc: '최대 4K · MSAA 4×', maxMP: 8.3, shadowSize: 2048, bloom: true, msaa: 4 },
+  low: { name: '낮음', desc: '내장 그래픽용 · 블룸 끔', maxMP: 1.0, shadowSize: 1024, bloom: false, msaa: 0, level: 0, lights: 5, shadowEvery: 2 },
+  medium: { name: '보통', desc: '1080p급 해상도 상한', maxMP: 2.1, shadowSize: 2048, bloom: true, msaa: 0, level: 1, lights: 10, shadowEvery: 1 },
+  high: { name: '높음', desc: '최대 4K · MSAA 4×', maxMP: 8.3, shadowSize: 2048, bloom: true, msaa: 4, level: 2, lights: 10, shadowEvery: 1 },
 };
 
 /** Dynamic resolution steps (multiplier on the preset's pixel ratio). */

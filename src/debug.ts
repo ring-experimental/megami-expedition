@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { Game } from './game/game';
 import { State } from './game/state';
 import { heightAt } from './field/terrain';
+import type { Actor } from './models/actor';
 
 export function installDebug(game: Game) {
   const step = (s: number, render = false) => game.debugAdvance(s, render);
@@ -105,17 +106,17 @@ export function installDebug(game: Game) {
     },
 
     /**
-     * Pose-check sheet: isolates `unit` in the battle arena, holds each pose (clip-style degrees,
-     * model axes) and renders every camera view at `tile`² px into one PNG saved as
-     * tools/blender/previews/game_<name>.png. `follow: false` disables cloth thigh-following
-     * (to compare with the old behaviour).
-     *   await dbg.poseSheet('knight', b => b.enemies[0], [{label:'50°', pose:{leg_R:[-50,0,0]}}],
-     *                       [[[0,1,4],[0,0.8,1.5]]])
+     * Pose-check sheet: isolates `unit` in the battle arena, holds each pose and renders every camera
+     * view at `tile`² px into one PNG saved as tools/blender/previews/game_<name>.png. The new actors
+     * (models/actor.ts) take an action and its time, the older GLB rigs a pose in clip-style degrees
+     * (`follow: false` disables cloth thigh-following, to compare with the old behaviour).
+     *   await dbg.poseSheet('kai', b => b.party[0], [{label:'atk1 .15', act:['atk1', .15]}], [[[0,1,4],[0,0.8,1.5]]])
+     *   await dbg.poseSheet('golem', b => b.enemies[0], [{label:'50°', pose:{arm_R:[-50,0,0]}}], [[[0,2,7],[0,1.6,1.5]]])
      */
     async poseSheet(
       name: string,
-      pickUnit: (b: Game['battle']) => { obj: THREE.Object3D; anim: unknown; pos: THREE.Vector3 },
-      items: { label: string; pose: Record<string, [number, number, number]>; follow?: boolean; color?: string }[],
+      pickUnit: (b: Game['battle']) => { obj: THREE.Object3D; model: THREE.Object3D; anim: unknown; pos: THREE.Vector3 },
+      items: { label: string; act?: [string, number]; pose?: Record<string, [number, number, number]>; follow?: boolean; color?: string }[],
       views: [[number, number, number], [number, number, number]][],
       tile = 520,
     ) {
@@ -131,26 +132,29 @@ export function installDebug(game: Game) {
       grid.width = tile * items.length;
       grid.height = tile * views.length;
       const g = grid.getContext('2d')!;
-      const r = game.renderer, cam = b.camera;
+      const r = game.renderer, cam = b.camera, actor = unit.model.userData.actor as Actor | undefined;
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        if (it.follow === false) anim.thighFollow = () => 0;
-        else delete anim.thighFollow;
-        anim.clips.__pose = { dur: 0.05, hold: true, keys: [{ t: 0, pose: it.pose }, { t: 0.05, pose: it.pose }] };
-        anim.play('__pose');
-        await step(0.35);
+        if (actor) {
+          // long enough for hair and cloth to settle
+          for (let k = 0; k < 60; k++) { actor.show(...(it.act ?? ['idle', 0] as [string, number])); actor.update(1 / 60); }
+        } else {
+          if (it.follow === false) anim.thighFollow = () => 0;
+          else delete anim.thighFollow;
+          anim.clips.__pose = { dur: 0.05, hold: true, keys: [{ t: 0, pose: it.pose }, { t: 0.05, pose: it.pose }] };
+          anim.play('__pose');
+          await step(0.35);
+        }
         for (let j = 0; j < views.length; j++) {
           const [cp, lk] = views[j];
           r.setSize(tile, tile, false);
-          game.composer.setSize(tile, tile);
+          game.post.composer.setSize(tile, tile);
           cam.aspect = 1;
           cam.updateProjectionMatrix();
           cam.position.set(...cp);
           cam.lookAt(new THREE.Vector3(...lk));
           cam.updateMatrixWorld();
-          game.renderPass.scene = b.scene;
-          game.renderPass.camera = cam;
-          game.composer.render();
+          game.draw(b, 0, true);
           // copy the canvas in the same task as the render (img.decode() never settles while the tab is hidden)
           g.drawImage(r.domElement, i * tile, j * tile);
           g.fillStyle = it.color ?? '#000';

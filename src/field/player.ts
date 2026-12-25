@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Animator } from '../anim/rig';
+import { makeAnim, type Anim } from '../anim/actorAnim';
 import { getModel } from '../core/assets';
 import { Input } from '../core/input';
 import { Sfx } from '../core/audio';
@@ -22,7 +22,7 @@ const HEAVY: SwingDef = { clip: 'heavy', dur: 0.95, hitAt: 0.46, range: 3.2, arc
 export class Player {
   obj = new THREE.Group();
   model: THREE.Object3D;
-  anim: Animator;
+  anim: Anim;
   yaw = Math.PI;
   state: PState = 'move';
   stateT = 0;
@@ -44,7 +44,7 @@ export class Player {
   constructor(private field: FieldMode) {
     this.model = getModel('kai');
     this.obj.add(this.model);
-    this.anim = new Animator(this.model, 'humanoid');
+    this.anim = makeAnim(this.model, 'humanoid');
     const sp = this.anim.rig.get('steam_point');
     if (sp) this.steam = new SteamVent(sp, 'pack');
   }
@@ -93,7 +93,11 @@ export class Player {
         this.anim.speed = this.speed;
         if (this.speed > 1) {
           this.stepT += dt * this.speed;
-          if (this.stepT > 1.6) { this.stepT = 0; Sfx.play('step'); }
+          if (this.stepT > 1.6) {
+            this.stepT = 0;
+            Sfx.play('step');
+            if (this.speed > 5) this.field.fx.dust(this.pos.clone().setY(this.pos.y + 0.05), 2, 0.28);
+          }
         }
         if (wantDodge) this.startDodge(move);
         else if (wantLight) this.startSwing(SWINGS[0], 'light', 0);
@@ -151,7 +155,12 @@ export class Player {
     this.anim.update(dt);
 
     // backpack steam
-    this.steam?.update(dt, this.field.fx.smoke, this.speed > 5);
+    this.steam?.update(dt, this.field.fx, this.speed > 5);
+  }
+
+  /** Blow off steam from the backpack (heavy swing). */
+  vent(n: number, size: number) {
+    if (this.steam) this.field.fx.steam(this.steam.node.getWorldPosition(new THREE.Vector3()), n, size);
   }
 
   private moveBy(dx: number, dz: number, attacking = false) {
@@ -184,6 +193,7 @@ export class Player {
     this.dodgeDir.copy(move.lengthSq() > 0 ? move : this.forward.multiplyScalar(-1));
     if (move.lengthSq() > 0) this.yaw = Math.atan2(move.x, move.z);
     this.anim.play(move.lengthSq() > 0 ? 'dodge' : 'sidestep', 1);
+    this.field.fx.dust(this.pos.clone().setY(this.pos.y + 0.08), 4, 0.36);
     Sfx.play('dodge');
   }
 

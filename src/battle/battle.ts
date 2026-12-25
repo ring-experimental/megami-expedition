@@ -1,12 +1,14 @@
 import * as THREE from 'three';
-import { getModel, getProp } from '../core/assets';
+import { dissolveModel } from '../core/assets';
 import { Sfx } from '../core/audio';
 import { Input } from '../core/input';
 import { Timeline } from '../core/timeline';
 import { chance, clamp, easeInOutQuad, easeOutCubic, josa, rand } from '../core/utils';
 import { Effects } from '../fx/effects';
-import { patchObject } from '../fx/fakeLights';
-import { animateBackdrop, animateMotes, buildBackdrop, buildMotes, buildSky, getEnvMap } from '../fx/environment';
+import { FakeLight } from '../fx/fakeLights';
+import { G } from '../gfx/ink';
+import { Sky, type LookKey } from '../gfx/sky';
+import { TAU, pick } from '../gfx/util';
 import { BASIC_ATTACK, SIGIL_ELEMENTS, SKILLS, fuseSkill, tempoOf, type SkillDef } from '../data/skills';
 import { ITEMS } from '../data/items';
 import { SPECIES, type EnemyMove } from '../data/units';
@@ -15,6 +17,7 @@ import { State } from '../game/state';
 import type { Game } from '../game/game';
 import type { FieldEnemy } from '../field/fieldEnemy';
 import { BUnit } from './bunit';
+import { Stage, type StageId } from './stage';
 import { BattleUI, type MenuItem, type VictoryRow } from './battleUI';
 import { DefenseSession, QTE_MULT, QteSession, spaceHits, type DefenseResult, type QteGrade } from './timing';
 import { negotiate } from './negotiation';
@@ -73,14 +76,19 @@ interface Combo { id: string; name: string; desc: string; cost: number; partner:
 
 const ENEMY_Z = -4.4;
 const PARTY_Z = 4.6;
+const ORIGIN = new THREE.Vector3();
 
 export class BattleMode {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
   fx: Effects;
+  sky: Sky;
+  stage: Stage;
   tl = new Timeline();
   bui: BattleUI;
   units: BUnit[] = [];
+  /** lamps carried by the creatures in this battle */
+  private carried: { u: BUnit; l: FakeLight }[] = [];
   active = false;
   private req!: BattleRequest;
   private sessions: { update: (now: number) => void; dispose: () => void }[] = [];
@@ -89,10 +97,8 @@ export class BattleMode {
   private wantPos = new THREE.Vector3(0, 8, 16);
   private wantLook = new THREE.Vector3(0, 1, 0);
   private camLambda = 4;
+  private wantFov = 50;
   private shake = 0;
-  private backdrop: THREE.Object3D;
-  private motes: THREE.Points;
-  private time = 0;
   private recruited: string[] = [];
   private lastCmd: Record<string, number> = {};
   private pendingTip: TipId | null = null;
@@ -113,38 +119,11 @@ export class BattleMode {
   private feats = { parries: 0, counters: 0, weak: 0, breaks: 0, dmgTaken: 0, partyTurns: 0 };
 
   constructor(private game: Game) {
-    const s = this.scene;
-    s.environment = getEnvMap(game.renderer);
-    s.environmentIntensity = 0.5;
-    s.fog = new THREE.Fog('#c99a86', 70, 260);
-    s.add(buildSky({ top: '#2b3f7a', horizon: '#ffb38a', bottom: '#7a5a6a', sun: '#ffc9a0', sunDir: new THREE.Vector3(0.3, 0.18, -1) }));
-    this.backdrop = buildBackdrop({ mountainColor: '#7d6f8f', cloudColor: '#ffd2bd', seed: 9, radius: 120 });
-    s.add(this.backdrop);
-    s.add(new THREE.HemisphereLight('#ffd6c0', '#4a3f5a', 1.0));
-    const key = new THREE.DirectionalLight('#ffe2c4', 2.4);
-    key.position.set(-12, 22, 14);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    const sc = key.shadow.camera;
-    sc.left = sc.bottom = -18;
-    sc.right = sc.top = 18;
-    sc.far = 80;
-    key.shadow.bias = -0.0005;
-    key.shadow.normalBias = 0.03;
-    s.add(key);
-    const rim = new THREE.DirectionalLight('#8fb8ff', 1.2);
-    rim.position.set(10, 8, -16);
-    s.add(rim);
-    const arena = getModel('arena');
-    s.add(arena);
-    const tower = getProp('prop_clocktower');
-    tower.position.set(-46, -18, -95);
-    tower.scale.setScalar(1.8);
-    s.add(tower);
-    this.motes = buildMotes(220, 40, '#ffd9a8');
-    s.add(this.motes);
-    this.fx = new Effects(s);
-    patchObject(s);
+    this.sky = new Sky(this.scene, 'dawn', 19);
+    this.fx = new Effects(this.scene, this.camera);
+    this.stage = new Stage(this.fx);
+    this.stage.build();
+    this.scene.add(this.stage.root);
     this.bui = new BattleUI(game.ui, this.tl);
   }
 
@@ -155,7 +134,22 @@ export class BattleMode {
   resize(w: number, h: number) {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.fx.setViewport(h * this.game.renderer.getPixelRatio(), this.camera.fov);
+  }
+
+  /** The battle is fought in the surroundings it broke out in: which stage, under which sky. */
+  private place(): [StageId, LookKey] {
+    const f = this.game.field, { x, z } = f.player.pos, rung = !!State.current.flag('ch1_boss_done');
+    if (f.zone.id === 'ashstack_works') return ['works', f.sky.key];
+    // the tower's north room is the open belfry at the top
+    if (f.zone.id === 'clocktower_interior') return z < -8 ? ['belfry', rung ? 'noon' : 'storm'] : ['engine', f.sky.key];
+    const grove = f.zone.props.some((p) => p.name === 'prop_crystal' && Math.hypot(p.x - x, p.z - z) < 14);
+    return [grove ? 'crystal' : 'plain', f.sky.key];
+  }
+
+  /** Right before rendering (Game.draw). */
+  prepare() {
+    this.sky.focus(ORIGIN);
+    G.uSee.value.w = 0;
   }
 
   // =====================================================================
@@ -199,7 +193,11 @@ export class BattleMode {
       this.units.push(u);
     });
     for (const u of this.units) this.scene.add(u.obj);
-    patchObject(this.scene); // cloned unit materials lose onBeforeCompile
+    const [stage, look] = this.place();
+    this.stage.show(stage);
+    this.sky.set(look);
+    for (const c of this.carried) this.fx.lights.remove(c.l);
+    this.carried = this.units.filter((u) => u.lamp).map((u) => ({ u, l: this.fx.lights.add(new FakeLight()) }));
     // 부품 effects that act at the start
     if (this.party.some((p) => p.effects.has('startSteam'))) this.gauge = 0.5;
 
@@ -235,7 +233,7 @@ export class BattleMode {
     if (req.advantage === 'party') { this.game.ui.banner('선제 공격!', '적 전원 브레이크 · 아군 선행동', 'gold'); Sfx.play('advantage'); }
     else if (req.advantage === 'enemy') { this.game.ui.banner('기습당했다!', '적이 먼저 행동한다', 'red'); Sfx.play('ambush'); }
     else { this.game.ui.banner('BATTLE', '', ''); Sfx.play('battle_start'); }
-    for (const e of this.enemies) if (e.broken) this.fx.ring(e.centerPos(), 0xffe066, 2, 0.6);
+    for (const e of this.enemies) if (e.broken) this.fx.ring(e.centerPos(), { r: 2, c: '#ffd98a', face: true, life: 0.6 });
     this.bui.refresh();
     await this.tl.wait(1.3);
     if (req.event?.duel) await this.tip('duel');
@@ -360,7 +358,7 @@ export class BattleMode {
     if (u.has('overheat')) {
       const d = Math.max(1, Math.round(u.maxHp * (u.effects.has('overheatLight') ? 0.03 : 0.05)));
       u.hp = Math.max(1, u.hp - d); // the boiler scalds but never knocks Kai out
-      this.fx.smoke.burst(u.centerPos(), 14, { color: 0xf4f1ea, speed: 2.5, up: 1.5, life: 0.8, size: 0.5, sizeEnd: 1.6, alpha: 0.5 });
+      this.fx.steam(u.centerPos(), 14, 0.6);
       this.game.ui.popup(u.centerPos(), `${d}`, 'dmg burn');
       this.bui.refresh();
       await this.tl.wait(0.3);
@@ -369,7 +367,7 @@ export class BattleMode {
       const d = Math.max(1, Math.round(u.maxHp * 0.06));
       u.hp = Math.max(0, u.hp - d);
       this.duelGuard(u);
-      this.fx.sparks.burst(u.centerPos(), 16, { color: 0xff7a2a, speed: 3, up: 1, life: 0.6, size: 0.18 });
+      this.fx.impact('fire', u.centerPos(), 0.6);
       this.game.ui.popup(u.centerPos(), `${d}`, 'dmg burn');
       Sfx.play('fire');
       this.bui.refresh();
@@ -642,7 +640,7 @@ export class BattleMode {
     u.heat = 0;
     u.addStatus('overheat', 3);
     Sfx.play('fire');
-    this.fx.smoke.burst(u.centerPos(), 30, { color: 0xf4f1ea, speed: 4, up: 2, life: 1, size: 0.6, sizeEnd: 2.2, alpha: 0.6 });
+    this.fx.steam(u.centerPos(), 26, 0.8);
     await this.bui.cutIn({ unit: u, title: '과열', sub: '공격 ×1.35 · 매 턴 HP 5% 소모' }, 0.45);
     if (!State.current.tipsSeen.has('heat')) this.pendingTip ??= 'heat';
   }
@@ -693,13 +691,16 @@ export class BattleMode {
         const from = this.castPoint(u);
         const tgt = alive();
         Sfx.play('magic');
-        await Promise.all(tgt.map((t) => this.fx.projectile(from, t.centerPos(), ELEMENT_COLOR[element], 0.32, 0.22, 0.8)));
+        await Promise.all(tgt.map((t) => this.fx.shot(from, t.centerPos(), { c: ELEMENT_COLOR[element], dur: 0.32, size: 0.22, arc: 0.8 })));
       } else if (!isOffense) {
         Sfx.play(sk.kind === 'heal' ? 'heal' : 'buff');
       } else {
         Sfx.play(sk.anim === 'heavy' || sk.anim === 'thrust' ? 'swing_heavy' : 'swing');
         const yaw = u.obj.rotation.y;
-        this.fx.slash(u.pos.clone().add(new THREE.Vector3(0, 1.1, 0)).add(new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(0.8)), yaw, ELEMENT_COLOR[element], 2, (h % 3 - 1) * 0.6, 0.22);
+        const last = h === sk.hits - 1 && sk.hits > 1;
+        // the blade's path: level for a heavy swing, an uppercut to end a string, crossing cuts before it
+        const tilt = clip.name === 'heavy' ? 0.05 : clip.name === 'slash3' ? 1.45 : h % 2 ? -0.35 : 0.3;
+        this.fx.slash(u.pos.clone().add(new THREE.Vector3(Math.sin(yaw) * 0.35, 0.95, Math.cos(yaw) * 0.35)), { yaw, tilt, size: last || clip.name === 'heavy' ? 2 : 1.6, rev: h % 2 === 1, c: ELEMENT_COLOR[element], life: 0.28 });
       }
       for (const t of alive()) {
         if (isOffense) {
@@ -906,8 +907,10 @@ export class BattleMode {
       p.pos.copy(t.pos).add(new THREE.Vector3(Math.sin(yaw) * (t.radius + 0.8), 0, Math.cos(yaw) * (t.radius + 0.8)));
       p.obj.rotation.y = yaw + Math.PI;
       p.anim.play(['slash1', 'slash2', 'slash3'][k % 3], 1.6);
-      this.fx.slash(t.centerPos(), rand(0, Math.PI * 2), k % 2 ? 0xffe9a0 : 0xbff6ff, 2.6, rand(-1, 1), 0.18);
-      this.fx.smoke.burst(t.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 6, { color: 0xd9c7a8, speed: 3, up: 0.6, life: 0.5, size: 0.5, sizeEnd: 1.4, alpha: 0.5 });
+      const at = t.centerPos();
+      this.fx.slash(at, { yaw: rand(0, TAU), tilt: rand(-1.2, 1.2), size: rand(1.4, 2.4), c: pick(['#f2c94c', '#ffb060', '#fff0c0']), rev: k % 2 === 1, life: 0.24 });
+      this.fx.burst(t.pos.clone().setY(0.5), { n: 7, kind: 'puff', c: ['#fbf3e2', '#d8c49a'], a: 0.92, s: [0.8, 1.7], grow: 1.7, life: [0.3, 0.6], v: [0.6, 2], r: 0.6 });
+      this.fx.spark(at, '#ffe9b0', 0.8);
       Sfx.play(k % 3 === 2 ? 'hit_heavy' : 'hit');
       this.shake = 0.2;
       await this.tl.wait(0.08);
@@ -1063,21 +1066,22 @@ export class BattleMode {
         });
         this.tl.wait(Math.max(0, ht - travel - this.tl.time)).then(() => {
           const from = this.castPoint(e);
-          for (const t of targets) this.fx.projectile(from, t.centerPos(), ELEMENT_COLOR[mv.element], travel, 0.26, 0.6);
+          for (const t of targets) void this.fx.shot(from, t.centerPos(), { c: ELEMENT_COLOR[mv.element], dur: travel, size: 0.26, arc: 0.6 });
         });
       }
       // hard mode tell: a quick glint just before impact
       if (!showRing) {
         this.tl.wait(Math.max(0, ht - 0.32 - this.tl.time)).then(() => {
-          this.fx.sparks.emit(e.centerPos().add(new THREE.Vector3(0, 0.4, 0.4)), { color: 0xffffff, life: 0.18, size: 0.9, sizeEnd: 0.1 });
+          this.fx.star(e.centerPos().add(new THREE.Vector3(0, 0.4, 0.4 + e.radius)), 1.3, 0.22);
           e.flashT = 0.1;
         });
       }
       // a ground shockwave rolls out under the party on impact
       if (mv.jump) {
         this.tl.wait(Math.max(0, ht - 0.05 - this.tl.time)).then(() => {
-          this.fx.ring(new THREE.Vector3(0, 0.15, PARTY_Z - 1), 0xffd27a, 7, 0.35);
-          this.fx.smoke.burst(new THREE.Vector3(0, 0.2, PARTY_Z - 1.5), 18, { color: 0xd9c7a8, speed: 5, up: 0.4, life: 0.6, size: 0.5, sizeEnd: 1.4, alpha: 0.5 });
+          this.fx.ring(new THREE.Vector3(0, 0.12, PARTY_Z - 1), { r: 6.5, c: '#ffb36a', life: 0.5, w: 0.12, from: 0.25, k: 2.4 });
+          this.fx.ring(new THREE.Vector3(0, 0.1, PARTY_Z - 1), { r: 5, c: '#c8283a', life: 0.42, w: 0.2, from: 0.2 });
+          this.fx.burst(new THREE.Vector3(0, 0.2, PARTY_Z - 1.5), { n: 16, kind: 'puff', c: ['#cbb08a', '#a88a60'], a: 0.9, s: [0.4, 1], v: [2, 6], up: 1, life: [0.3, 0.7], drag: 3, r: 0.8 });
           this.shake = Math.max(this.shake, 0.25);
         });
       }
@@ -1121,9 +1125,9 @@ export class BattleMode {
         t.anim.play('parry', 1.2);
         t.ap = Math.min(9, t.ap + 1);
         const p = t.centerPos().lerp(e.centerPos(), 0.3);
-        this.fx.sparks.burst(p, 26, { color: 0xbff6ff, speed: 9, life: 0.35, size: 0.12, drag: 0.1 });
-        this.fx.ring(p, 0xbff6ff, 1.6, 0.25, e.pos.clone().sub(t.pos));
-        this.fx.flash(p, 0xbff6ff, 25, 6, 0.15);
+        this.fx.spark(p, '#ffe9b0', 1.2);
+        this.fx.ring(p, { r: 1.6, c: '#fff0c0', face: true, life: 0.32 });
+        this.fx.flash(p, '#ffd98a', 25, 6, 0.22);
       }
       this.game.ui.popup(live[0]?.topPos() ?? e.topPos(), 'PARRY!', 'parry');
       if (!e.broken) this.addBreak(e, 5);
@@ -1160,14 +1164,14 @@ export class BattleMode {
     if (ranged) {
       u.anim.play('cast', 1.5);
       await this.tl.wait(0.25);
-      await this.fx.projectile(this.castPoint(u), e.centerPos(), ELEMENT_COLOR[u.hero?.basicElement ?? 'aether'], 0.25, 0.3, 0.3);
+      await this.fx.shot(this.castPoint(u), e.centerPos(), { c: ELEMENT_COLOR[u.hero?.basicElement ?? 'aether'], dur: 0.25, size: 0.3, arc: 0.3 });
     } else {
       const d = e.pos.clone().sub(u.pos).setY(0);
       const dest = e.pos.clone().sub(d.normalize().multiplyScalar(1.1 + e.radius));
       await this.moveUnit(u, dest, 0.18, e.pos);
       u.anim.play('slash3', 1.3);
       await this.tl.wait(0.2);
-      this.fx.slash(u.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), u.obj.rotation.y, 0xffe9a0, 2.4, 1.2, 0.25);
+      this.fx.slash(u.pos.clone().add(new THREE.Vector3(0, 1, 0)), { yaw: u.obj.rotation.y, tilt: 1.45, size: 2.2, c: '#f2c94c', life: 0.3 });
     }
     this.hitUnit(u, e, { kind: ranged ? 'magic' : 'phys', element: u.hero?.basicElement ?? 'phys', power: 1.5, mult: 1, brk: 25 });
     this.addGauge(0.2);
@@ -1202,8 +1206,8 @@ export class BattleMode {
     def.flashT = 0.15;
     const p = def.centerPos();
     const col = ELEMENT_COLOR[o.element];
-    this.elementFx(o.element, def);
-    this.fx.sparks.burst(p, 16, { color: col, speed: 6, life: 0.35, size: 0.12, gravity: 6 });
+    this.elementFx(o.element, p);
+    this.fx.spark(p, col, crit ? 1.3 : 1);
     this.game.ui.popup(p.clone().add(new THREE.Vector3(rand(-0.3, 0.3), 0.3, 0)), `${dmg}`, `dmg ${def.side}${aff > 1 ? ' weak' : aff < 1 ? ' resist' : ''}${def.broken || crit ? ' crit' : ''}`);
     if (aff !== 1) this.discoverAffinity(def, o.element);
     if (aff > 1) this.game.ui.popup(def.topPos(), 'WEAK', 'weak-tag', 0.9);
@@ -1216,15 +1220,9 @@ export class BattleMode {
     if (def.side === 'enemy' && o.brk > 0) this.addBreak(def, o.brk * (aff > 1 ? 1.3 : 1) * (att.bonus === 'brk' ? 2 : 1) * (att.effects.has('brkUp') ? 1.1 : 1));
   }
 
-  private elementFx(el: Element, t: BUnit) {
-    const p = t.centerPos();
-    switch (el) {
-      case 'fire': this.fx.sparks.burst(p, 22, { color: 0xff7a2a, speed: 4, up: 1.4, life: 0.6, size: 0.22 }); this.fx.flash(p, 0xff7a2a, 30, 8); Sfx.play('fire'); break;
-      case 'frost': this.fx.shards(t.pos.clone(), 0x8fe8ff, 6); Sfx.play('frost'); break;
-      case 'volt': this.fx.bolt(p); Sfx.play('volt'); break;
-      case 'aether': this.fx.ring(p, 0xc58bff, 2, 0.35, this.camera.position.clone().sub(p)); this.fx.flash(p, 0xc58bff, 25, 6); break;
-      default: this.fx.ring(p, 0xffffff, 1.2, 0.2, this.camera.position.clone().sub(p));
-    }
+  private elementFx(el: Element, at: THREE.Vector3) {
+    this.fx.impact(el, at);
+    if (el === 'fire' || el === 'frost' || el === 'volt') Sfx.play(el);
   }
 
   /** First weak/resist hit on a species reveals that affinity (target panel + bestiary). */
@@ -1251,8 +1249,8 @@ export class BattleMode {
       Input.rumble(0.9, 0.5, 220);
       void this.bui.cutIn({ title: 'Break', sub: e.name });
       if (!State.current.tipsSeen.has('break')) this.pendingTip = 'break';
-      this.fx.ring(e.pos.clone().add(new THREE.Vector3(0, 0.1, 0)), 0xffe066, 3.5, 0.5);
-      this.fx.sparks.burst(e.centerPos(), 40, { color: 0xffe066, speed: 9, life: 0.6, size: 0.15, gravity: 5 });
+      this.fx.ring(e.centerPos(), { r: 3.4, c: '#ffd98a', face: true, life: 0.55 });
+      this.fx.scrap(e.centerPos(), 26);
       this.shake = 0.4;
       this.updateOrder();
     }
@@ -1271,9 +1269,10 @@ export class BattleMode {
     Sfx.play('ko');
     this.game.ui.popup(u.topPos(), u.side === 'enemy' ? '격파' : '전투불능', 'info');
     if (u.side === 'enemy') {
-      this.fx.sparks.burst(u.centerPos(), 30, { color: 0xffd9a8, speed: 5, life: 0.8, size: 0.14, up: 0.6 });
-      const s0 = u.obj.scale.x;
-      this.tl.wait(0.8).then(() => this.tl.tween(0.5, (k) => u.obj.scale.setScalar(s0 * (1 - k)))).then(() => (u.obj.visible = false));
+      this.fx.steam(u.centerPos(), 14, 0.7);
+      this.fx.motes(u.centerPos());
+      // burns away like paper
+      this.tl.wait(0.8).then(() => this.tl.tween(0.5, (k) => dissolveModel(u.model, k))).then(() => (u.obj.visible = false));
     }
     this.bui.refresh();
     this.updateOrder();
@@ -1317,6 +1316,10 @@ export class BattleMode {
   private setCam(pos: THREE.Vector3, look: THREE.Vector3, lambda = 4, snap = false) {
     this.wantPos.copy(pos);
     this.wantLook.copy(look);
+    // the belfry stands inside a ring of pillars: keep the camera within them
+    const d = Math.hypot(pos.x, pos.z), tight = this.stage.cur === 'belfry' && pos.z <= 6.4 && d > 8.3;
+    if (tight) this.wantPos.set((pos.x / d) * 8.3, pos.y, (pos.z / d) * 8.3);
+    this.wantFov = tight ? 54 : 50;
     this.camLambda = lambda;
     if (snap) { this.camPos.copy(pos); this.camLook.copy(look); }
   }
@@ -1457,13 +1460,12 @@ export class BattleMode {
     // battle speed (settings / Tab · View): choreography only — parry, dodge and QTE windows always run at ×1
     if (Input.pressed('Tab', 'PadBack')) this.cycleSpeed();
     const dt = this.sessions.length ? rawDt : rawDt * State.current.battleSpeed;
-    this.time += dt;
     this.tl.update(dt);
     for (const s of this.sessions) s.update(this.tl.time);
     for (const u of this.units) {
       if (!u.obj.visible) continue;
       u.update(dt);
-      if (u.alive) u.steam?.update(dt, this.fx.smoke, !!u.anim.action);
+      if (u.alive) u.steam?.update(dt, this.fx, !!u.anim.action);
     }
     this.fx.update(dt);
     // camera
@@ -1477,9 +1479,10 @@ export class BattleMode {
       this.camera.position.add(new THREE.Vector3(rand(-s, s), rand(-s, s), rand(-s, s)));
     }
     this.camera.lookAt(this.camLook);
+    if (Math.abs(this.wantFov - this.camera.fov) > 0.01) { this.camera.fov += (this.wantFov - this.camera.fov) * k; this.camera.updateProjectionMatrix(); }
     this.bui.update(dt, this.tl.time);
-    animateBackdrop(this.backdrop, this.time);
-    animateMotes(this.motes, this.time, dt, new THREE.Vector3(), 40, -1);
+    this.stage.update(dt, this.sky.look.motes);
+    for (const c of this.carried) c.l.follow(c.u.lamp!, c.u.obj.visible);
   }
 }
 

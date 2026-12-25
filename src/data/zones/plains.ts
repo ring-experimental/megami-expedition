@@ -102,8 +102,8 @@ export const PLAINS: ZoneDef = {
   sub: '멈춘 시계탑',
   radius: 76,
   // dawn until the bell sings (ch1_boss_done), then a clear noon
-  sky: { top: '#4f78b0', horizon: '#f0c48a', bottom: '#c9a57a', sun: '#ffd9a8', sunDir: [-0.6, 0.22, 0.6], fog: '#d8bc9a', fogNear: 60, fogFar: 230, hemiSky: '#ffdcb8', hemiGround: '#5a6a45', hemi: 1.05, sunColor: '#ffd7a8', sunInt: 2.4, mountain: '#8f8aa6', cloud: '#ffe2c8', motes: '#9ff6ff' },
-  skyVariants: [{ flag: 'ch1_boss_done', sky: { top: '#5d97d8', horizon: '#e8e2c4', fog: '#cfd6d0', sun: '#fff4dc', sunDir: [-0.3, 0.7, 0.4], sunColor: '#fff2dc', sunInt: 2.8, cloud: '#ffffff' } }],
+  look: 'dawn',
+  lookVariants: [{ flag: 'ch1_boss_done', look: 'noon' }],
   terrain: {
     roads: [
       [[0, 70], [0, 40], [0, 10], [0, -30]],
@@ -116,8 +116,9 @@ export const PLAINS: ZoneDef = {
     hills: 1,
     edge: [68, 92],
     seed: 7,
-    palette: { grassA: '#6d9a45', grassB: '#8fae4e', grassC: '#5a8a4a', dirt: '#a67f55', dirtB: '#8e6a45', stoneA: '#9b958a', stoneB: '#857f74', cliff: '#8a7660', cliffB: '#6e5d4c', trim: '#b08a4a', grassTuft: '#7fb04a' },
+    tint: { grass: '#ffffff', dirt: '#ffffff', stone: '#a79c89', trim: '#b0822f' },
     grass: 1,
+    flat: [{ x: 0, z: -52, r: 11 }],
   },
   start: { x: 0, z: 60, rot: Math.PI },
   props: PROPS,
@@ -147,4 +148,6 @@ export const PLAINS: ZoneDef = {
   ],
   airship: true,
   landmarks: [{ x: 0, z: -52 }],
+  // the clock tower's walls (13.6 m square), open at the doorway; the circle in it is the door itself
+  walls: [[-4.2, -47.8], [4.2, -47.8], [-4.2, -52], [4.2, -52], [-4.2, -56.2], [4.2, -56.2], [0, -56.2]].map(([x, z]) => ({ x, z, r: 2.6 })).concat({ x: 0, z: -47.3, r: 1.3 }),
 };

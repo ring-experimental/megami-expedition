@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { Animator } from '../anim/rig';
-import { getModel } from '../core/assets';
+import { makeAnim, type Anim } from '../anim/actorAnim';
+import { dissolveModel, flashModel, getModel } from '../core/assets';
 import { Sfx } from '../core/audio';
 import { Input } from '../core/input';
 import { dampAngle, rand } from '../core/utils';
@@ -14,7 +14,7 @@ export type EState = 'idle' | 'wander' | 'notice' | 'chase' | 'windup' | 'lunge'
 export class FieldEnemy {
   obj = new THREE.Group();
   model: THREE.Object3D;
-  anim: Animator;
+  anim: Anim;
   sp: SpeciesDef;
   home: THREE.Vector3;
   yaw = rand(0, Math.PI * 2);
@@ -35,14 +35,13 @@ export class FieldEnemy {
   private starT = 0;
   /** Chimney steam (steam golem) — any model with a `steam_point` node. */
   private steam: SteamVent | null = null;
-  private sink = 0;
 
   constructor(public spawn: SpawnDef, private field: FieldMode) {
     this.sp = SPECIES[spawn.formation[0]];
     this.model = getModel(this.sp.model);
     this.model.scale.setScalar(this.sp.scale);
     this.obj.add(this.model);
-    this.anim = new Animator(this.model, this.sp.archetype);
+    this.anim = makeAnim(this.model, this.sp.archetype);
     const sp = this.anim.rig.get('steam_point');
     if (sp) this.steam = new SteamVent(sp, 'chimney', this.sp.scale);
     this.home = new THREE.Vector3(spawn.x, 0, spawn.z);
@@ -175,7 +174,7 @@ export class FieldEnemy {
           this.starT = 0.12;
           const a = this.time * 6;
           const top = this.topPos();
-          this.field.fx.sparks.emit(top.add(new THREE.Vector3(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5)), { color: 0xffe066, life: 0.5, size: 0.22, sizeEnd: 0.05 });
+          this.field.fx.star(top.add(new THREE.Vector3(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5)), 0.34, 0.4, '#ffd98a');
         }
         if (this.t > 6) {
           this.anim.stunned = false;
@@ -195,8 +194,8 @@ export class FieldEnemy {
         break;
       }
       case 'dead': {
-        this.sink += dt * 0.7 * Math.min(1, this.t / 0.6);
-        if (this.t > 1.4) { this.removed = true; this.obj.visible = false; }
+        dissolveModel(this.model, Math.max(0, (this.t - 0.5) / 0.9));
+        if (this.t > 1.4) { this.removed = true; this.obj.visible = false; dissolveModel(this.model, 0); }
         break;
       }
     }
@@ -208,22 +207,16 @@ export class FieldEnemy {
     }
     this.anim.speed = speed;
     this.obj.rotation.y = this.yaw;
-    this.pos.y = this.field.groundAt(this.pos.x, this.pos.z) - this.sink;
+    this.pos.y = this.field.groundAt(this.pos.x, this.pos.z);
     this.anim.update(dt);
     if (this.steam && this.alive && this.obj.visible) {
-      this.steam.update(dt, this.field.fx.smoke, speed > 2 || this.state === 'windup' || this.state === 'lunge');
+      this.steam.update(dt, this.field.fx, speed > 2 || this.state === 'windup' || this.state === 'lunge');
     }
 
     // hit flash
     if (this.flashT > 0) {
       this.flashT -= dt;
-      const k = Math.max(0, this.flashT / 0.12);
-      this.model.traverse((o) => {
-        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-        if (m && 'emissive' in m && !m.name.startsWith('glow_')) {
-          m.emissive.setRGB(k, k * 0.9, k * 0.8);
-        }
-      });
+      flashModel(this.model, Math.max(0, this.flashT / 0.12));
     }
   }
 
@@ -293,7 +286,7 @@ export class FieldEnemy {
   reset() {
     this.removed = false;
     this.obj.visible = true;
-    this.sink = 0;
+    dissolveModel(this.model, 0);
     this.hp = this.hpMax;
     this.brk = 0;
     this.anim.stunned = false;

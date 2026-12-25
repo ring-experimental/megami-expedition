@@ -1,12 +1,14 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { getProp } from '../core/assets';
+import { getModel, getProp } from '../core/assets';
 import { Input } from '../core/input';
 import { Sfx } from '../core/audio';
 import { clamp, damp, dampAngle, mulberry32, rand, wrapAngle } from '../core/utils';
 import { Effects } from '../fx/effects';
-import { FakeLight, patchObject } from '../fx/fakeLights';
-import { animateBackdrop, animateMotes, buildBackdrop, buildMotes, buildSky, getEnvMap } from '../fx/environment';
+import { FakeLight } from '../fx/fakeLights';
+import { G, glowMat } from '../gfx/ink';
+import { Sky } from '../gfx/sky';
+import type { Actor } from '../models/actor';
+import { ownGlow, propKinds, type ClockTower } from '../models/props';
 import { ZONES, type ChestDef, type Circle, type GateDef, type NpcDef, type SpawnDef, type SpotDef, type ZoneDef } from '../data/zones';
 import { PARTS, CRYSTAL_NAME as CRYSTAL } from '../data/parts';
 import type { Element } from '../data/types';
@@ -20,17 +22,16 @@ import { pb } from '../ui/glyph';
 import type { Game } from '../game/game';
 import { Player } from './player';
 import { FieldEnemy } from './fieldEnemy';
-import { buildGrass, buildTerrain, heightAt, plazaMask, roadMask, setTerrain } from './terrain';
+import { Ground, heightAt, plazaMask, roadMask } from './terrain';
 import { FIELD_BACKLOG_KEYS, showBacklog } from '../ui/backlog';
-import { Animator } from '../anim/rig';
-import { getModel } from '../core/assets';
+import { makeAnim, type Anim } from '../anim/actorAnim';
 
 interface Projectile { mesh: THREE.Object3D; light: FakeLight; vel: THREE.Vector3; life: number; owner: FieldEnemy }
 
-const PROJ_GEO = new THREE.SphereGeometry(0.28, 10, 8);
-const PROJ_MAT = new THREE.MeshBasicMaterial({ color: 0xffa040 });
+const PROJ_GEO = new THREE.IcosahedronGeometry(0.22, 1);
+const PROJ_MAT = glowMat('#ffb060', 2.6);
 interface Chest { def: ChestDef; obj: THREE.Object3D; lid: THREE.Object3D | null; open: number }
-interface Npc { def: NpcDef; obj: THREE.Object3D; anim: Animator }
+interface Npc { def: NpcDef; obj: THREE.Object3D; anim: Anim }
 
 export class FieldMode {
   scene = new THREE.Scene();
@@ -43,30 +44,29 @@ export class FieldMode {
   controlsEnabled = false;
   zone!: ZoneDef;
   npcs: Npc[] = [];
-  private sun: THREE.DirectionalLight;
-  private hemi: THREE.HemisphereLight;
+  sky: Sky;
+  private ground: Ground | null = null;
+  /** the clock tower, while its zone is loaded */
+  private tower: ClockTower | null = null;
   private projectiles: Projectile[] = [];
   private chests: Chest[] = [];
-  /** rest points (점등 표지) placed in this zone; their crystals spin */
-  rests: { x: number; z: number; obj: THREE.Object3D; crystal: THREE.Object3D | null }[] = [];
+  /** rest points (점등 표지) placed in this zone; their lanterns sway */
+  rests: { x: number; z: number; obj: THREE.Object3D; lantern: THREE.Object3D | null }[] = [];
   private airship: THREE.Object3D | null = null;
   private propeller: THREE.Object3D | null = null;
   /** Everything the current zone added (removed on the next loadZone). */
   private zoneObjs: THREE.Object3D[] = [];
-  private zoneGeos: THREE.BufferGeometry[] = [];
   private zoneLights: FakeLight[] = [];
   private gateFx: { g: GateDef; t: number }[] = [];
   /** lamps that light up with a story flag (m01's gas lamps) */
   private spinners: THREE.Object3D[] = [];
-  private flagLights: { l: FakeLight; flag: string; on: number; glass: THREE.MeshStandardMaterial[]; glow: number[] }[] = [];
+  private flagLights: { l: FakeLight; flag: string; on: number; glass: (on: boolean) => void }[] = [];
   /** scripted camera: look from `pos` at `look` until `until` (field time) */
   private cine: { pos: THREE.Vector3; look: THREE.Vector3; until: number } | null = null;
-  /** Warm light carried by each lamp wisp (fixed pool: the light count never changes, so killing a
-   *  wisp doesn't trigger a shader recompile — the light just fades to 0). */
-  private wispLights: { e: FieldEnemy; l: FakeLight; node: THREE.Object3D; phase: number }[] = [];
+  /** Lamps carried by creatures (models/actor.ts `light`): wisps, the grand carillon. */
+  private carried: { a: Actor; l: FakeLight; on: () => boolean }[] = [];
   private steamVents: THREE.Vector3[] = [];
-  private backdrop!: THREE.Object3D;
-  private motes!: THREE.Points;
+  private moteT = 0;
   private camYaw = Math.PI;
   private camPitch = 0.32;
   private camDist = 7;
@@ -88,24 +88,8 @@ export class FieldMode {
 
   constructor(private game: Game) {
     const s = this.scene;
-    s.environment = getEnvMap(game.renderer);
-    s.environmentIntensity = 0.45;
-    s.fog = new THREE.Fog('#e9c99b', 60, 230);
-    this.hemi = new THREE.HemisphereLight('#ffe2bd', '#5a6a45', 1.1);
-    s.add(this.hemi);
-    this.sun = new THREE.DirectionalLight('#ffe0b0', 2.6);
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    const sc = this.sun.shadow.camera;
-    sc.left = sc.bottom = -38;
-    sc.right = sc.top = 38;
-    sc.near = 1;
-    sc.far = 160;
-    this.sun.shadow.bias = -0.0006;
-    this.sun.shadow.normalBias = 0.04;
-    s.add(this.sun, this.sun.target);
-
-    this.fx = new Effects(s);
+    this.sky = new Sky(s, 'dawn', 32);
+    this.fx = new Effects(s, this.camera);
     this.player = new Player(this);
     s.add(this.player.obj);
     this.hud = new FieldHud(game.ui, this);
@@ -125,25 +109,10 @@ export class FieldMode {
     State.current.zone = id;
     const s = this.scene;
     const add = (o: THREE.Object3D) => { s.add(o); this.zoneObjs.push(o); return o; };
-    setTerrain(z.terrain);
-    const sky = { ...z.sky };
-    for (const v of z.skyVariants ?? []) if (State.current.flag(v.flag)) Object.assign(sky, v.sky);
-    (s.fog as THREE.Fog).color.set(sky.fog);
-    (s.fog as THREE.Fog).near = sky.fogNear;
-    (s.fog as THREE.Fog).far = sky.fogFar;
-    this.hemi.color.set(sky.hemiSky);
-    this.hemi.groundColor.set(sky.hemiGround);
-    this.hemi.intensity = sky.hemi;
-    this.sun.color.set(sky.sunColor);
-    this.sun.intensity = sky.sunInt;
-    add(buildSky({ top: sky.top, horizon: sky.horizon, bottom: sky.bottom, sun: sky.sun, sunDir: new THREE.Vector3(...sky.sunDir) }));
-    this.backdrop = add(buildBackdrop({ mountainColor: sky.mountain, cloudColor: sky.cloud, radius: 170, seed: z.terrain.seed }));
-    const terrain = add(buildTerrain()) as THREE.Mesh;
-    this.zoneGeos.push(terrain.geometry);
+    this.sky.set(z.lookVariants?.filter((v) => State.current.flag(v.flag)).pop()?.look ?? z.look);
+    const ground = (this.ground = new Ground(z.terrain, z.radius));
+    add(ground.root);
     this.buildProps();
-    const grass = add(buildGrass((x, zz) => this.colliders.some((c) => Math.hypot(c.x - x, c.z - zz) < c.r + 0.4), z.radius));
-    grass.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) this.zoneGeos.push(m.geometry); });
-    this.motes = add(buildMotes(260, 60, sky.motes)) as THREE.Points;
 
     const st = State.current;
     for (const sp of z.spawns) {
@@ -153,31 +122,28 @@ export class FieldMode {
       s.add(e.obj);
       if (st.defeated.has(sp.id)) { e.removed = true; e.obj.visible = false; }
     }
-    for (const e of this.enemies) {
-      if (e.sp.archetype !== 'wisp') continue;
-      const l = this.zoneLight(new FakeLight('#ffb060', 0, 7));
-      this.wispLights.push({ e, l, node: e.anim.rig.get('flame') ?? e.model, phase: Math.random() * 6 });
-    }
-    this.buildNpcs();
     for (const t of z.statues ?? []) {
       const m = getModel(t.model as Parameters<typeof getModel>[0]);
       m.position.set(t.x, heightAt(t.x, t.z), t.z);
       m.rotation.y = t.rot;
       m.scale.multiplyScalar(t.scale ?? 1);
-      // hushed: eyes and glows go dark
-      m.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (mm?.name?.startsWith('glow_')) mm.emissiveIntensity = 0; });
+      // hushed: eyes and glows go dark, caught in the middle of a breath
+      const a = m.userData.actor as (Actor & { hushed?: boolean }) | undefined;
+      if (a) { a.hushed = true; for (let i = 0; i < 40; i++) a.update(1 / 30); }
       add(m);
       this.colliders.push({ x: t.x, z: t.z, r: 0.7 });
     }
+    const spots = (name: string, r: number) => z.props.filter((p) => p.name === name).map((p) => ({ x: p.x, z: p.z, r }));
+    ground.paint([...this.colliders, ...spots('prop_vent', 0.6)], [...spots('prop_rest', 4.2), ...spots('prop_signpost', 1.8), ...spots('prop_lamp', 1.6)], z.props.filter((p) => p.name === 'prop_crystal').map((p) => ({ x: p.x, z: p.z, r: p.scale ?? 1 })));
+    this.buildNpcs();
     for (const g of z.gates.filter((g) => flagsAllow(g))) {
       // a glowing ring on the ground marks each exit
       const l = this.zoneLight(new FakeLight('#ffd27a', 5, 8));
       l.position.set(g.x, heightAt(g.x, g.z) + 1.5, g.z);
       this.gateFx.push({ g, t: 0 });
     }
-    // every lit material samples the fake-light array (no real PointLights in this scene)
-    patchObject(s);
     this.refreshLights();
+    this.refreshCarried();
     this.hud.setZone(z);
   }
 
@@ -185,8 +151,25 @@ export class FieldMode {
     for (const f of this.flagLights) {
       const on = !!State.current.flag(f.flag);
       f.l.intensity = on ? f.on : 0;
-      f.glass.forEach((g, i) => { g.emissiveIntensity = on ? f.glow[i] : 0.05; });
+      f.glass(on);
     }
+  }
+
+  /** One light per creature that carries a lamp (enemies and NPCs change with story flags). */
+  private refreshCarried() {
+    for (const c of this.carried) this.fx.lights.remove(c.l);
+    this.carried = [];
+    const carry = (m: THREE.Object3D, on: () => boolean) => {
+      const a = m.userData.actor as Actor | undefined;
+      if (a?.light) this.carried.push({ a, l: this.fx.lights.add(new FakeLight()), on });
+    };
+    for (const e of this.enemies) carry(e.model, () => e.alive && e.obj.visible);
+    for (const n of this.npcs) carry(n.anim.model, () => true);
+  }
+
+  /** The seal on the tower gate scatters like ash and the doors swing open (m09). */
+  openTower() {
+    this.tower?.setOpen(true, true);
   }
 
   /** Swing the camera to look at something for `sec` seconds (story beats). */
@@ -210,21 +193,21 @@ export class FieldMode {
 
   private clearZone() {
     const s = this.scene;
-    for (const o of this.zoneObjs) s.remove(o);
-    for (const g of this.zoneGeos) g.dispose();
+    for (const o of this.zoneObjs) { s.remove(o); o.traverse((n) => { if (n instanceof THREE.InstancedMesh) n.dispose(); }); }
+    this.ground?.dispose();
     for (const l of this.zoneLights) this.fx.lights.remove(l);
     for (const e of this.enemies) { e.dispose(); s.remove(e.obj); }
     for (const n of this.npcs) s.remove(n.obj);
     for (const c of this.chests) s.remove(c.obj);
     for (const pr of this.projectiles) { s.remove(pr.mesh); this.fx.lights.remove(pr.light); }
     this.zoneObjs = [];
-    this.zoneGeos = [];
     this.zoneLights = [];
     this.enemies = [];
     this.npcs = [];
     this.chests = [];
     this.projectiles = [];
-    this.wispLights = [];
+    for (const c of this.carried) this.fx.lights.remove(c.l);
+    this.carried = [];
     this.steamVents = [];
     this.colliders = [];
     this.gateFx = [];
@@ -232,6 +215,7 @@ export class FieldMode {
     this.spinners = [];
     this.rests = [];
     this.airship = this.propeller = null;
+    this.tower = null;
     this.fx.clear();
   }
 
@@ -246,7 +230,7 @@ export class FieldMode {
       obj.rotation.y = d.rot;
       this.scene.add(obj);
       const arche = d.model.startsWith('npc_') || d.model === 'kai' || d.model === 'lyra' ? 'humanoid' : (SPECIES[d.model]?.archetype ?? 'humanoid');
-      const anim = new Animator(model, arche);
+      const anim = makeAnim(model, arche);
       this.npcs.push({ def: d, obj, anim });
       if (d.y === undefined) this.colliders.push({ x: d.x, z: d.z, r: 0.5 });
     }
@@ -272,7 +256,7 @@ export class FieldMode {
         this.enemies = this.enemies.filter((e) => e !== have);
       }
     }
-    patchObject(s);
+    this.refreshCarried();
   }
 
   // ---------------------------------------------------------------------
@@ -281,28 +265,23 @@ export class FieldMode {
   private buildProps() {
     const s = this.scene;
     const z = this.zone;
-    const statics: THREE.Object3D[] = [];
+    const scenery = new Scenery();
+    /** props with several shapes take turns */
+    const turn = new Map<string, number>();
+    const next = (name: string) => { const k = turn.get(name) ?? 0; turn.set(name, k + 1); return k % (propKinds(name) || 1); };
     for (const p of z.props) {
       if (!flagsAllow(p)) continue;
-      const o = getProp(p.name);
+      const o = getProp(p.name, next(p.name));
       o.position.set(p.x, (p.y ?? 0) + heightAt(p.x, p.z), p.z);
       o.rotation.y = p.rot ?? 0;
       o.scale.setScalar(p.scale ?? 1);
-      // the rest point's crystal animates and flag-lit lamps switch their glass on; the rest never
-      // changes → merged below
-      const glass: THREE.MeshStandardMaterial[] = [];
-      if (p.lightFlag) {
-        o.traverse((n) => {
-          const m = n as THREE.Mesh;
-          const mat = m.material as THREE.MeshStandardMaterial | undefined;
-          if (!m.isMesh || !mat?.name?.startsWith('glow_')) return;
-          m.material = mat.clone();
-          glass.push(m.material as THREE.MeshStandardMaterial);
-        });
-      }
+      // these move or switch on by themselves; everything else never changes → batched below
+      const glass = p.lightFlag ? ownGlow(o) : null;
+      const tower = (o.userData.tower as ClockTower | undefined) ?? null;
+      if (tower) { this.tower = tower; tower.setOpen(!!State.current.flag('ch1_tower_open')); }
       if (p.spin) { const r = o.getObjectByName(p.spin); if (r) this.spinners.push(r); }
-      if (p.name === 'prop_rest' || p.lightFlag || p.spin) { s.add(o); this.zoneObjs.push(o); }
-      else statics.push(o);
+      if (p.name === 'prop_rest' || glass || p.spin || tower) { s.add(o); this.zoneObjs.push(o); }
+      else scenery.add(o);
       const cos = Math.cos(p.rot ?? 0), sin = Math.sin(p.rot ?? 0), k = p.scale ?? 1;
       for (const c of p.colliders ?? []) {
         // rotate local collider offset by the prop's yaw (three.js: x' = x cos + z sin, z' = -x sin + z cos)
@@ -310,16 +289,16 @@ export class FieldMode {
       }
       if (p.steam) this.steamVents.push(new THREE.Vector3(p.x, heightAt(p.x, p.z) + (p.steamY ?? 0.2), p.z));
       if (p.name === 'prop_rest') {
-        this.rests.push({ x: p.x, z: p.z, obj: o, crystal: o.getObjectByName('crystal') ?? null });
-        const l = this.zoneLight(new FakeLight('#5ff3ff', 8, 10));
+        this.rests.push({ x: p.x, z: p.z, obj: o, lantern: o.getObjectByName('lantern') ?? null });
+        const l = this.zoneLight(new FakeLight('#ffd98a', 8, 10));
         o.updateMatrixWorld(true);
-        l.position.set(0, 2.2, 0).applyMatrix4(o.matrixWorld);
+        l.position.set(0.27, 2.3, 0.2).applyMatrix4(o.matrixWorld);
       }
       if (p.name === 'prop_lamp' || p.light) {
-        const l = this.zoneLight(new FakeLight(p.light ?? '#7ff0ff', 6, 9));
+        const l = this.zoneLight(new FakeLight(p.light ?? '#ffb657', 6, 10));
         o.updateMatrixWorld(true);
         l.position.set(0, 3.2, 0).applyMatrix4(o.matrixWorld);
-        if (p.lightFlag) this.flagLights.push({ l, flag: p.lightFlag, on: 6, glass, glow: glass.map((g) => g.emissiveIntensity) });
+        if (p.lightFlag && glass) this.flagLights.push({ l, flag: p.lightFlag, on: 6, glass });
       }
     }
     for (const c of z.chests.filter((c) => flagsAllow(c))) {
@@ -330,10 +309,6 @@ export class FieldMode {
       this.colliders.push({ x: c.x, z: c.z, r: 0.6 });
       this.chests.push({ def: c, obj: o, lid: o.getObjectByName('lid') ?? null, open: 0 });
     }
-    const merged = mergeStatic(statics);
-    merged.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) this.zoneGeos.push(m.geometry); });
-    s.add(merged);
-    this.zoneObjs.push(merged);
     // airship circling overhead
     if (z.airship) {
       this.airship = getProp('prop_airship');
@@ -344,7 +319,9 @@ export class FieldMode {
 
     // scatter trees / rocks / bushes (instanced)
     const rnd = mulberry32(1234 + z.terrain.seed);
-    const placed: { name: string; m: THREE.Matrix4 }[] = [];
+    /** one of each shape to copy from */
+    const protos = new Map<string, THREE.Object3D>();
+    const proto = (name: string, kind: number) => { const key = name + kind; if (!protos.has(key)) protos.set(key, getProp(name, kind)); return protos.get(key)!; };
     const ok = (x: number, z: number, clear: number) =>
       roadMask(x, z) < 0.05 && plazaMask(x, z) < 0.05 &&
       Math.hypot(x - this.zone.start.x, z - this.zone.start.z) > 8 &&
@@ -363,18 +340,16 @@ export class FieldMode {
           new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * Math.PI * 2),
           new THREE.Vector3(sc, sc, sc),
         );
-        placed.push({ name, m });
+        scenery.add(proto(name, next(name)), m);
         if (colR > 0 && r < this.zone.radius + 2) this.colliders.push({ x, z, r: colR * sc });
         n++;
       }
     };
     for (const d of z.scatter) place(d.name, d.count, d.rMin, d.rMax, d.colR, d.sMin, d.sMax);
-    const byName = new Map<string, THREE.Matrix4[]>();
-    for (const p of placed) {
-      if (!byName.has(p.name)) byName.set(p.name, []);
-      byName.get(p.name)!.push(p.m);
-    }
-    for (const [name, mats] of byName) { const o = instanceProp(name, mats); s.add(o); this.zoneObjs.push(o); }
+    this.colliders.push(...(z.walls ?? []));
+    const batched = scenery.build();
+    s.add(batched);
+    this.zoneObjs.push(batched);
   }
 
   // ---------------------------------------------------------------------
@@ -439,9 +414,10 @@ export class FieldMode {
     const p = this.player;
     const kaiAtk = State.current.stats(State.current.member('kai')).atk;
     const fwd = p.forward;
-    const center = p.pos.clone().add(new THREE.Vector3(0, 1.1, 0)).addScaledVector(fwd, 0.8);
-    const tilt = heavy ? 0.15 : combo === 2 ? 1.25 : combo === 1 ? -0.25 : 0.25;
-    this.fx.slash(center, p.yaw, heavy ? 0xffc46b : 0xbff6ff, heavy ? 2.8 : 2.1, tilt, heavy ? 0.3 : 0.2);
+    const center = p.pos.clone().add(new THREE.Vector3(0, 1.05, 0)).addScaledVector(fwd, 0.4);
+    const tilt = heavy ? 0.05 : combo === 2 ? 1.45 : combo === 1 ? -0.35 : 0.25;
+    this.fx.slash(center, { yaw: p.yaw, tilt, size: heavy ? 2.1 : 1.65, rev: combo === 1, c: heavy ? '#ffb060' : '#f2c94c', life: heavy ? 0.36 : 0.28 });
+    if (heavy) p.vent(6, 0.35);
     let hitAny = false;
     for (const e of this.enemies) {
       if (!e.alive) continue;
@@ -453,8 +429,7 @@ export class FieldMode {
       if (e.takeHit(dmg, brk, heavy)) {
         hitAny = true;
         const hp = e.pos.clone().add(new THREE.Vector3(0, e.sp.height * 0.5 + (e.sp.hover ?? 0) * 0.6, 0));
-        this.fx.sparks.burst(hp, heavy ? 26 : 14, { color: heavy ? 0xffc46b : 0xfff1c0, speed: heavy ? 9 : 6, life: 0.35, size: 0.12, gravity: 9, drag: 0.2 });
-        this.fx.ring(hp, 0xffffff, heavy ? 1.6 : 1.0, 0.22, p.forward);
+        this.fx.spark(hp, '#ffd98a', heavy ? 1.4 : 0.9);
         if (e.killable) this.game.ui.popup(hp, String(dmg), 'dmg field');
         else this.game.ui.popup(hp, `BRK +${brk}`, 'brk field');
       }
@@ -474,7 +449,7 @@ export class FieldMode {
 
   spawnProjectile(e: FieldEnemy) {
     const m = new THREE.Mesh(PROJ_GEO, PROJ_MAT);
-    const l = this.fx.lights.add(new FakeLight(0xffa040, 10, 6));
+    const l = this.fx.lights.add(new FakeLight('#ffa040', 10, 6));
     l.priority = 1;
     const start = e.pos.clone().add(new THREE.Vector3(0, (e.sp.hover ?? 0.6), 0));
     m.position.copy(start);
@@ -488,8 +463,9 @@ export class FieldMode {
 
   onEnemyStunned(e: FieldEnemy) {
     this.game.ui.popup(e.topPos(), 'BREAK!', 'break-pop', 1.2);
-    this.fx.ring(e.pos.clone().add(new THREE.Vector3(0, 0.2, 0)), 0xffe066, 3, 0.5);
-    this.fx.sparks.burst(e.topPos(), 40, { color: 0xffe066, speed: 8, life: 0.6, size: 0.16, gravity: 6 });
+    const at = e.pos.clone().lerp(e.topPos(), 0.6);
+    this.fx.ring(at, { r: 2.6, face: true });
+    this.fx.scrap(at, 14, 0.8);
     this.hitstop = 0.14;
     this.shake = 0.4;
     State.current.bestiary[e.sp.id].seen = true;
@@ -505,7 +481,8 @@ export class FieldMode {
     const [el] = crystalDrop(e.sp);
     st.addCrystals({ [el]: 1 });
     const ups = st.activeMembers().map((m) => st.giveXp(m, xp)).filter(Boolean);
-    this.fx.sparks.burst(e.pos.clone().add(new THREE.Vector3(0, 0.6, 0)), 30, { color: 0xb8ffef, speed: 4, life: 0.8, size: 0.14, up: 1 });
+    this.fx.steam(e.pos.clone().add(new THREE.Vector3(0, 0.6, 0)), 12, 0.6);
+    this.fx.motes(e.pos.clone().add(new THREE.Vector3(0, 0.6, 0)));
     this.game.ui.toast(`<b>${e.sp.name}</b> 필드 처치 · EXP +${xp} · ${money} 기어 · ${CRYSTAL_NAME[el]} ×1 <span class="dim">(턴제 전투보다 보상이 적고 영입 불가)</span>`);
     for (const u of ups) if (u) this.game.ui.toast(`<b>${u.name}</b> 레벨 업! Lv${u.from} → Lv${u.to}`, 'gold');
     if (ups.length) Sfx.play('levelup');
@@ -649,7 +626,6 @@ export class FieldMode {
   resize(w: number, h: number) {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.fx.setViewport(h * this.game.renderer.getPixelRatio(), this.camera.fov);
   }
 
   update(rawDt: number) {
@@ -720,12 +696,29 @@ export class FieldMode {
     this.updateCamera(rawDt);
     this.hud.update(rawDt);
 
-    // sun follows the player for crisp shadows
-    const pp = this.player.pos;
-    this.sun.position.set(pp.x - 30, pp.y + 45, pp.z + 34);
-    this.sun.target.position.copy(pp);
-    animateBackdrop(this.backdrop, this.time);
-    animateMotes(this.motes, this.time, dt, pp, 60, pp.y - 1);
+    // light specks drifting around the player
+    this.moteT -= dt;
+    if (this.moteT < 0) {
+      this.moteT = 0.12;
+      const { x, z } = this.focus, a = rand(0, Math.PI * 2), d = 2 + rand(0, 14);
+      const at = new THREE.Vector3(x + Math.cos(a) * d, 0, z + Math.sin(a) * d);
+      at.y = heightAt(at.x, at.z) + 0.3 + rand(0, 2.2);
+      this.fx.burst(at, { n: 1, kind: 'mote', c: this.sky.look.motes, s: [0.05, 0.11], v: 0.25, up: 0.15, life: [2.5, 4.5], drag: 0.2, fade: 0.3, k: 1.2 });
+    }
+  }
+
+  /** What the frame is about: the player, or the ground under the title's camera. */
+  private get focus() {
+    return this.game.mode === 'title' ? TITLE_FOCUS : this.player.pos;
+  }
+
+  /** Right before rendering (Game.draw): grass, shadows and see-through props follow the player. */
+  prepare() {
+    const p = this.focus;
+    this.ground?.update(p);
+    this.sky.focus(p);
+    G.uHero.value.copy(this.player.pos);
+    G.uSee.value.set(p.x, p.y + 1.1, p.z, this.game.mode === 'title' || this.cine ? 0 : 1);
   }
 
   private updateProjectiles(dt: number) {
@@ -734,19 +727,19 @@ export class FieldMode {
       pr.life -= dt;
       pr.mesh.position.addScaledVector(pr.vel, dt);
       pr.light.position.copy(pr.mesh.position);
-      this.fx.sparks.emit(pr.mesh.position, { color: 0xffa040, life: 0.3, size: 0.4, sizeEnd: 0.05, alpha: 0.8 });
+      this.fx.burst(pr.mesh.position, { n: 1, kind: 'mote', c: ['#ffb060', '#ffd98a'], s: [0.2, 0.45], life: 0.3, v: 0.4 });
       const d = pr.mesh.position.distanceTo(this.player.pos.clone().add(new THREE.Vector3(0, 1, 0)));
       const ground = pr.mesh.position.y < this.groundAt(pr.mesh.position.x, pr.mesh.position.z);
       if (d < 0.8 && this.player.invuln <= 0 && this.controlsEnabled) {
         this.scene.remove(pr.mesh);
         this.fx.lights.remove(pr.light);
         this.projectiles.splice(i, 1);
-        this.fx.sparks.burst(pr.mesh.position, 20, { color: 0xffa040, speed: 5, life: 0.4, size: 0.15 });
+        this.fx.spark(pr.mesh.position, '#ffb060', 1.1);
         this.contact(pr.owner);
         return;
       }
       if (pr.life <= 0 || ground) {
-        this.fx.sparks.burst(pr.mesh.position, 10, { color: 0xffa040, speed: 3, life: 0.3, size: 0.12 });
+        this.fx.spark(pr.mesh.position, '#ffb060', 0.6);
         this.scene.remove(pr.mesh);
         this.fx.lights.remove(pr.light);
         this.projectiles.splice(i, 1);
@@ -773,29 +766,18 @@ export class FieldMode {
       if (gf.t > 0) continue;
       gf.t = 1.1;
       const open = !gf.g.needFlag || State.current.flag(gf.g.needFlag);
-      this.fx.ring(new THREE.Vector3(gf.g.x, heightAt(gf.g.x, gf.g.z) + 0.15, gf.g.z), open ? 0xffd27a : 0x8d816c, gf.g.r + 0.8, 1.0);
+      this.fx.ring(new THREE.Vector3(gf.g.x, heightAt(gf.g.x, gf.g.z) + 0.15, gf.g.z), { r: gf.g.r + 0.8, c: open ? '#ffd27a' : '#8d816c', life: 1, w: 0.1 });
     }
-    for (const w of this.wispLights) {
-      const on = w.e.alive && w.e.obj.visible;
-      if (on) w.node.getWorldPosition(w.l.position);
-      const flicker = 1 + Math.sin(t * 17 + w.phase) * 0.08 + Math.sin(t * 7.3 + w.phase) * 0.06;
-      w.l.intensity = on ? 4 * flicker : 0;
-    }
-    for (const r of this.rests) {
-      const c = r.crystal;
-      if (!c) continue;
-      c.rotation.y = t * 1.2;
-      c.position.y = (c.userData.baseY ??= c.position.y) + Math.sin(t * 2) * 0.08;
-    }
+    for (const c of this.carried) c.l.follow(c.a.light!, c.on());
+    this.tower?.update(dt);
+    for (const r of this.rests) if (r.lantern) r.lantern.rotation.z = Math.sin(t * 1.3 + r.x) * 0.07;
     // vents
     this.ventT -= dt;
     if (this.ventT <= 0) {
-      this.ventT = 0.06;
+      this.ventT = 0.22;
       for (const v of this.steamVents) {
-        if (v.distanceTo(this.player.pos) > 45) continue;
-        this.fx.smoke.emit(v.clone().add(new THREE.Vector3(rand(-0.3, 0.3), 0, rand(-0.3, 0.3))), {
-          vel: new THREE.Vector3(rand(-0.3, 0.3), rand(2.5, 4), rand(-0.3, 0.3)), color: 0xf4f1ea, life: 1.6, size: 0.5, sizeEnd: 2.2, alpha: 0.35, drag: 0.6,
-        });
+        if (v.distanceTo(this.focus) > 60) continue;
+        this.fx.burst(v, { n: 1, kind: 'puff', c: ['#fbf3e2', '#efe2c8', '#d8cbb4'], a: 0.92, s: [0.45, 0.8], grow: 2.8, life: [1.3, 2.1], v: 0.35, up: rand(2.2, 3.2), r: 0.2, drag: 0.7 });
       }
     }
     // chest lids
@@ -911,7 +893,8 @@ export class FieldMode {
     st.setFlag('rests', st.flag('rests') + 1);
     this.resetEnemies();
     Sfx.play('rest');
-    this.fx.pillar(r.obj.position.clone(), 0x5ff3ff, 6, 1.4, 1.4);
+    this.fx.pillar(r.obj.position, '#ffd98a', 5, 1.4, 1.4);
+    this.fx.flash(r.obj.position.clone().setY(r.obj.position.y + 2.3), '#ffd98a', 11, 6, 0.9);
     this.game.ui.toast('점등 표지 곁에서 쉬었다. 파티가 완전히 회복되었다. <span class="dim">몬스터가 다시 나타났다.</span>', 'cyan');
     this.game.autosave();
     await this.cutscene(() => this.game.story.rest());
@@ -978,7 +961,9 @@ export class FieldMode {
     if (c.def.money) { st.money += c.def.money; parts.push(`${gearIcon()} ${c.def.money} 기어`); }
     if (c.def.flag) { st.setFlag(c.def.flag); if (c.def.flagText) parts.unshift(`<b>${c.def.flagText}</b>`); this.game.story.refresh(); }
     Sfx.play('chest');
-    this.fx.sparks.burst(c.obj.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 30, { color: 0xffd34a, speed: 4, up: 1.5, life: 0.8, size: 0.14, gravity: 4 });
+    const at = c.obj.position.clone().add(new THREE.Vector3(0, 0.8, 0));
+    this.fx.burst(at, { n: 24, kind: 'mote', c: '#ffd98a', s: [0.1, 0.3], v: [0.6, 2.2], up: 1.6, life: [0.6, 1.3] });
+    this.fx.flash(at, '#ffd98a', 11, 5, 0.8);
     this.game.ui.toast(`보물상자: ${parts.join(' · ')}`, 'gold', 3500);
   }
 
@@ -1021,78 +1006,42 @@ const KEY_PITCH_SPEED = 1.1;
 /** Auto-follow strength: on a diagonal it turns the camera ~0.3 rad/s (a ~25 m running circle). */
 const CAM_FOLLOW = 0.55;
 
-/** Cell size (m) for merged static props: big enough to cut draw calls, small enough to still cull. */
-const STATIC_CELL = 48;
+/** Ground the title camera looks at, in front of the clock tower. */
+const TITLE_FOCUS = new THREE.Vector3(0, 0, -34);
 
-/**
- * Merge never-moving props into one mesh per (material, cell). The hi-poly props export one
- * primitive per Blender material slot, so 45 placed props were 355 draw calls (+ the shadow pass).
- */
-function mergeStatic(objs: THREE.Object3D[]) {
-  const g = new THREE.Group();
-  const buckets = new Map<string, { mat: THREE.Material; cast: boolean; geos: THREE.BufferGeometry[] }>();
-  const c = new THREE.Vector3();
-  for (const o of objs) {
+/** Cell size (m) for batched props: big enough to cut draw calls, small enough for the camera and the sun to cull. */
+const CELL = 46;
+
+/** Props that never move, drawn as one InstancedMesh per shape, material and cell. */
+class Scenery {
+  private cells = new Map<string, { src: THREE.Mesh; at: THREE.Matrix4[] }>();
+  /** `m` places a shared prototype; without it the object's own transform counts. */
+  add(o: THREE.Object3D, m?: THREE.Matrix4) {
     o.updateMatrixWorld(true);
-    o.getWorldPosition(c);
-    const cell = `${Math.floor(c.x / STATIC_CELL)},${Math.floor(c.z / STATIC_CELL)}`;
+    const e = (m ?? o.matrixWorld).elements;
+    const cell = `${Math.floor(e[12] / CELL)},${Math.floor(e[14] / CELL)}`;
     o.traverse((n) => {
-      const mesh = n as THREE.Mesh;
-      if (!mesh.isMesh || Array.isArray(mesh.material)) return;
-      const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
-      const layout = Object.keys(geo.attributes).sort().join(',') + (geo.index ? ':i' : ':n');
-      const key = `${mesh.material.uuid}|${cell}|${layout}|${mesh.castShadow}`;
-      let b = buckets.get(key);
-      if (!b) buckets.set(key, (b = { mat: mesh.material, cast: mesh.castShadow, geos: [] }));
-      b.geos.push(geo);
+      if (!(n instanceof THREE.Mesh)) return;
+      const key = `${n.geometry.uuid}|${(n.material as THREE.Material).uuid}|${cell}`;
+      let b = this.cells.get(key);
+      if (!b) this.cells.set(key, (b = { src: n, at: [] }));
+      b.at.push(m ? m.clone().multiply(n.matrixWorld) : n.matrixWorld.clone());
     });
   }
-  for (const b of buckets.values()) {
-    const merged = b.geos.length > 1 ? mergeGeometries(b.geos) : b.geos[0];
-    if (!merged) continue;
-    const m = new THREE.Mesh(merged, b.mat);
-    m.castShadow = b.cast;
-    m.receiveShadow = true;
-    m.matrixAutoUpdate = false; // geometry is already in world space
-    g.add(m);
-  }
-  return g;
-}
-
-/** Build InstancedMeshes for each mesh inside a prop. */
-/** Chunk size (m) for instanced scatter: one InstancedMesh per chunk and primitive, so the camera and
- *  the sun's shadow camera (±38 m around the player) can frustum-cull far instances of the hi-poly
- *  trees / rocks instead of always drawing all of them. */
-const SCATTER_CHUNK = 44;
-
-function instanceProp(name: string, mats: THREE.Matrix4[]) {
-  const proto = getProp(name);
-  proto.updateMatrixWorld(true);
-  const g = new THREE.Group();
-  const cells = new Map<string, THREE.Matrix4[]>();
-  const p = new THREE.Vector3();
-  for (const m of mats) {
-    p.setFromMatrixPosition(m);
-    const key = `${Math.floor(p.x / SCATTER_CHUNK)},${Math.floor(p.z / SCATTER_CHUNK)}`;
-    let list = cells.get(key);
-    if (!list) cells.set(key, (list = []));
-    list.push(m);
-  }
-  const tmp = new THREE.Matrix4();
-  proto.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    const local = mesh.matrixWorld;
-    for (const list of cells.values()) {
-      const inst = new THREE.InstancedMesh(mesh.geometry, mesh.material, list.length);
-      list.forEach((m, i) => inst.setMatrixAt(i, tmp.multiplyMatrices(m, local)));
-      inst.castShadow = mesh.castShadow; // assets.prepare() turns it off for glow/jelly/glass parts
-      inst.receiveShadow = true;
-      inst.computeBoundingSphere();
-      g.add(inst);
+  build() {
+    const g = new THREE.Group();
+    for (const { src, at } of this.cells.values()) {
+      const m = new THREE.InstancedMesh(src.geometry, src.material, at.length);
+      at.forEach((x, i) => m.setMatrixAt(i, x));
+      m.castShadow = src.castShadow;
+      m.receiveShadow = src.receiveShadow;
+      m.customDepthMaterial = src.customDepthMaterial;
+      m.renderOrder = src.renderOrder;
+      m.computeBoundingSphere();
+      g.add(m);
     }
-  });
-  return g;
+    return g;
+  }
 }
 
 /** Spawn / NPC / spot visibility from story flags. */

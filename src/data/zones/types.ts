@@ -1,4 +1,5 @@
 /** Zone data: everything FieldMode needs to build one area. three.js coords: x east, z south. */
+import type { LookKey } from '../../gfx/sky';
 
 export interface Circle { x: number; z: number; r: number }
 export interface PropPlacement { name: string; x: number; z: number; rot?: number; scale?: number; y?: number; colliders?: Circle[]; steam?: boolean; light?: string; /** lamp lit only once this flag is set */ lightFlag?: string; /** steam vent height above ground */ steamY?: number; /** child node that turns slowly around Y (drive shaft rotor) */ spin?: string; /** placed only while flags allow */ afterFlag?: string; untilFlag?: string }
@@ -27,13 +28,16 @@ export interface TerrainDef {
   /** cliff ring: starts rising at edge[0], full height by edge[1] */
   edge: [number, number];
   seed: number;
-  palette: { grassA: string; grassB: string; grassC: string; dirt: string; dirtB: string; stoneA: string; stoneB: string; cliff: string; cliffB: string; trim: string; grassTuft: string };
+  /** grass and dirt multiply the painted textures (white = as painted); stone and trim are the flagstones and their inlaid rings; ash (0..1) drains the ground's colour */
+  tint: { grass: string; dirt: string; stone: string; trim: string; ash?: number };
   /** grass tufts / flowers density (0 = bare ground) */
   grass: number;
   /** paved plaza tiles instead of grass everywhere inside this radius (towns) */
   paved?: number;
-  /** interiors: walkable round rooms; outside them the ground rises into walls */
+  /** interiors: walkable round rooms, each with a wall around it */
   rooms?: Circle[];
+  /** level ground under big buildings */
+  flat?: Circle[];
 }
 
 export interface ZoneDef {
@@ -42,7 +46,8 @@ export interface ZoneDef {
   sub: string;
   /** walkable radius */
   radius: number;
-  sky: { top: string; horizon: string; bottom: string; sun: string; sunDir: [number, number, number]; fog: string; fogNear: number; fogFar: number; hemiSky: string; hemiGround: string; hemi: number; sunColor: string; sunInt: number; mountain: string; cloud: string; motes: string };
+  /** light, sky and fog (gfx/sky.ts) */
+  look: LookKey;
   terrain: TerrainDef;
   start: { x: number; z: number; rot: number };
   props: PropPlacement[];
@@ -54,8 +59,10 @@ export interface ZoneDef {
   spots: SpotDef[];
   airship?: boolean;
   statues?: StatueDef[];
-  /** sky overrides while a flag is set (night, noon after the ending); the last match wins */
-  skyVariants?: { flag: string; sky: Partial<ZoneDef['sky']> }[];
+  /** walls of a building, added after the scatter so they don't reshuffle the forest */
+  walls?: Circle[];
+  /** other looks while a flag is set (night, noon after the ending); the last match wins */
+  lookVariants?: { flag: string; look: LookKey }[];
   /** minimap landmark squares */
   landmarks?: { x: number; z: number }[];
 }
