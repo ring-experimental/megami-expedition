@@ -24,7 +24,7 @@ export type HeroModel = { info: HeroInfo; body: THREE.SkinnedMesh; /** 눈꺼풀
 /** 뼈대 없는 물건 (검, 지팡이). 지팡이의 톱니처럼 따로 움직이는 조각은 나눠 담겨 있다 */
 type Prop = { info: HeroInfo; parts: THREE.Mesh[]; tex: Tex };
 const lib = new Map<string, HeroModel>(), props = new Map<string, Prop>();
-export const HEROES = ['kai', 'kai_sword', 'lyra', 'lyra_staff', 'tick', 'bail', 'knight', 'knight_axe', 'wisp', 'marta', 'poppy', 'tortoise'] as const;
+export const HEROES = ['kai', 'kai_sword', 'lyra', 'lyra_staff', 'tick', 'bail', 'knight', 'knight_axe', 'wisp', 'marta', 'poppy', 'keeper', 'tortoise', 'beetle', 'carillon', 'moth'] as const;
 
 const _c = new THREE.Vector3(), _p = new THREE.Vector3();
 /** 멀리서 그릴 성긴 면. 정점은 함께 쓴다 */

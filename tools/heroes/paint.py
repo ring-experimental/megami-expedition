@@ -136,7 +136,7 @@ class Painter:
     def __init__(s, at, ao, sheets):
         s.at, s.ao, s.sheets = at, ao, sheets
         n = at.size
-        s.rgb = np.zeros((n, n, 3), F4); s.met = np.zeros((n, n), F4); s.aux = np.ones((n, n, 3), F4)      # aux: 그늘, 해칭, 발광
+        s.rgb = np.zeros((n, n, 3), F4); s.met = np.zeros((n, n), F4); s.aux = np.ones((n, n, 3), F4); s.aux[..., 2] = 0      # aux: 그늘, 해칭, 발광 (빈 자리의 빛이 멀리서 솔기로 번지지 않게 끈다)
     def begin(s, i):
         at = s.at; s.i = i; s.p = at.parts[i]; s.t = t = at.sel(i)
         s.P = at.vert(t, at.V).astype(F4); s.N = norm(at.vert(t, at.N)).astype(F4)

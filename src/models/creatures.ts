@@ -12,6 +12,7 @@ import type { SpringChain } from './springs';
 
 /** a: 공격 부위(-1 당김 … +1 내지름), sq: 눌림 */
 type CP = { x: number; y: number; z: number; rx: number; ry: number; rz: number; sq: number; a: number; b: number };
+const _c = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _q = new THREE.Quaternion();
 const ZERO: CP = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, sq: 1, a: 0, b: 0 };
 
 export abstract class Creature extends Actor {
@@ -465,76 +466,60 @@ export class Wisp extends Creature {
 
 // ───────────────────────── 놋쇠 딱정벌레 ─────────────────────────
 export class Beetle extends Creature {
-  private headG = new THREE.Group();
-  private legs: THREE.Group[] = [];
-  private shells: THREE.Group[] = [];
+  private n: Record<string, THREE.Group>;
+  private ink: InkMat;
+  private legs: { g: THREE.Group; s: number; i: number; hip: THREE.Vector3 }[] = [];
+  private open = 0;
+  private flat = 0;
+  private detail = new Detail(this.root, 1.92);
   constructor() {
     super();
-    this.height = 1.15;
+    this.height = 1.3;
     this.radius = 0.85;
     this.hopA = 0.05;
-    this.hopF = 9;
-    const m = this.mat({ dens: 10 });
-    this.body.add(new Geo().ball(0.56, { c: C.ironDk, m: 0.5, p: [0, 0.48, -0.1], s: [1, 0.62, 1.24] }, 24).ball(0.36, { c: C.iron, m: 0.6, p: [0, 0.5, 0.5], s: [1.15, 0.8, 0.8] }, 18).mesh(m));
-    // 등딱지 두 장
-    for (const s of [-1, 1]) {
-      const g = new THREE.Group();
-      g.position.set(s * 0.05, 0.62, 0.36);
-      const sh = new Geo();
-      sh.add(new THREE.SphereGeometry(0.66, 26, 16, s > 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI, 0, Math.PI * 0.53), { c: C.brass, m: 1, p: [0, -0.06, -0.52], s: [0.98, 0.8, 1.26] });
-      sh.tube([[s * 0.01, 0.4, 0.0], [s * 0.01, 0.47, -0.4], [s * 0.01, 0.33, -1.0], [s * 0.01, 0.02, -1.3]], 0.022, { c: C.brassHi, m: 1 });
-      sh.tube([[s * 0.32, 0.26, 0.12], [s * 0.44, 0.33, -0.45], [s * 0.3, 0.16, -1.08]], 0.016, { c: C.brassDk, m: 1 });
-      for (let i = 0; i < 5; i++) sh.ball(0.028, { c: C.brassHi, m: 1, p: [s * (0.17 + Math.sin(i * 0.8 + 0.4) * 0.05), 0.42 - i * 0.045, -0.05 - i * 0.24] }, 8);
-      g.add(sh.mesh(m));
-      this.body.add(g);
-      this.shells.push(g);
+    this.hopF = 11;
+    const P = heroProp('beetle'), N = (this.n = P.nodes);
+    this.ink = P.mat;
+    this.mats.push(P.mat);
+    P.mat.body.uniforms.uSpec.value = 0.55;
+    this.eye = { uniforms: { uK: { value: 1.5 } } };
+    this.body.add(N.beetle, N.head, N.shellL, N.shellR);
+    for (const i of [0, 1, 2]) for (const k of ['L', 'R']) {
+      const g = N[`leg${i}${k}`];
+      this.root.add(g);
+      this.legs.push({ g, s: k === 'L' ? 1 : -1, i, hip: g.position.clone() });
     }
-    // 머리와 뿔
-    this.headG.position.set(0, 0.52, 0.78);
-    this.body.add(this.headG);
-    this.headG.add(
-      new Geo()
-        .ball(0.25, { c: C.brass, m: 1, s: [1.15, 0.8, 0.95] }, 20)
-        .tube([[0, 0.1, 0.1], [0, 0.36, 0.34], [0, 0.72, 0.42], [0, 1.0, 0.28]], 0.075, { c: C.brass, m: 1 }, 22)
-        .cone(0.072, 0.4, { c: '#d9dee6', m: 1, p: [0, 1.13, 0.17], r: [-0.62, 0, 0] }, 12)
-        .tor(0.082, 0.018, { c: C.copper, m: 1, p: [0, 0.98, 0.29], r: [Math.PI / 2 - 0.55, 0, 0] })
-        .cone(0.05, 0.28, { c: '#d9dee6', m: 1, p: [0.2, 0.1, 0.28], r: [1.1, 0, -0.55] }, 8).cone(0.05, 0.28, { c: '#d9dee6', m: 1, p: [-0.2, 0.1, 0.28], r: [1.1, 0, 0.55] }, 8)
-        .cyl(0.075, 0.08, 0.05, { c: C.brassDk, m: 1, p: [0.17, 0.05, 0.16], r: [Math.PI / 2, 0, -0.75] }, 14).cyl(0.075, 0.08, 0.05, { c: C.brassDk, m: 1, p: [-0.17, 0.05, 0.16], r: [Math.PI / 2, 0, 0.75] }, 14)
-        .tube([[0.12, -0.12, 0.2], [0.22, -0.16, 0.36], [0.06, -0.15, 0.45]], 0.03, { c: C.iron, m: 0.8 }).tube([[-0.12, -0.12, 0.2], [-0.22, -0.16, 0.36], [-0.06, -0.15, 0.45]], 0.03, { c: C.iron, m: 0.8 })
-        .mesh(m),
-    );
-    const eye = (this.eye = glowMat('#58e08a', 1.4));
-    for (const s of [-1, 1]) {
-      const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), eye);
-      e.position.set(s * 0.185, 0.052, 0.178);
-      this.headG.add(e);
-    }
-    for (let i = 0; i < 6; i++) {
-      const s = i < 3 ? -1 : 1;
-      const z = 0.42 - (i % 3) * 0.42;
-      const l = new THREE.Group();
-      l.position.set(s * 0.42, 0.42, z);
-      l.rotation.y = s * (0.35 - (i % 3) * 0.35) * -1;
-      l.add(new Geo().ball(0.07, { c: C.brass, m: 1 }, 10).tube([[0, 0, 0], [s * 0.24, 0.13, 0], [s * 0.36, 0.02, 0]], 0.045, { c: C.brassDk, m: 1 }, 10).ball(0.055, { c: C.brassHi, m: 1, p: [s * 0.36, 0.02, 0] }, 10).tube([[s * 0.36, 0.02, 0], [s * 0.47, -0.2, 0], [s * 0.45, -0.41, 0]], 0.032, { c: C.iron, m: 0.7 }, 10).mesh(m));
-      this.root.add(l);
-      this.legs.push(l);
-    }
+    this.detail.add(this.root);
   }
   protected limbs(p: CP, dt: number) {
-    const t = this.t;
-    this.headG.rotation.x = -p.a * 0.7 + 0.1 + Math.sin(t * 2) * 0.03;
-    const open = this.state === 'windup' ? this.k * 0.55 : this.state === 'happy' ? 0.5 : this.state === 'stun' ? 0.25 : 0;
-    this.shells.forEach((s, i) => {
-      const d = i ? 1 : -1;
-      s.rotation.y = damp(s.rotation.y, d * open, 14, dt);
-      s.rotation.z = damp(s.rotation.z, d * -open * 0.7, 14, dt);
-    });
-    const w = this.state === 'walk' ? 1 : 0;
-    this.legs.forEach((l, i) => {
-      const ph = t * this.hopF + (i % 2) * Math.PI;
-      l.rotation.z = Math.max(0, Math.sin(ph)) * 0.35 * w * (i < 3 ? -1 : 1);
-      l.position.z = 0.42 - (i % 3) * 0.42 + Math.cos(ph) * 0.09 * w;
-    });
+    const t = this.t, S = this.state, N = this.n;
+    // 뿔: 숙였다가 떠받는다
+    N.head.rotation.x = (p.a < 0 ? -p.a * 0.62 : -p.a * 0.35) + 0.04 + Math.sin(t * 2) * 0.03;
+    N.head.rotation.z = S === 'stun' ? Math.sin(t * 3.2) * 0.16 : 0;
+    // 등딱지: 힘을 모으거나 신이 나면 벌어지고, 뛰어 비킬 때 활짝 편다
+    this.open = damp(this.open, S === 'windup' ? this.k * 0.75 : S === 'cast' ? 0.9 : S === 'evade' && this.st < 0.3 ? 1.1 : S === 'happy' ? 0.7 + Math.sin(t * 34) * 0.12 : S === 'stun' || S === 'down' ? 0.3 : 0, 16, dt);
+    const o = this.open * 0.42;
+    N.shellL.rotation.set(o, -o * 1.07, o);
+    N.shellR.rotation.set(o, o * 1.07, -o);
+    // 쓰러지면 배를 깔고 납작해진다
+    this.flat = damp(this.flat, S === 'down' ? 1 : 0, 9, dt);
+    if (this.flat > 0.01) {
+      this.body.position.y = lerp(this.body.position.y, -0.19, this.flat);
+      this.body.rotation.set(lerp(p.rx, 0.05, this.flat), p.ry, lerp(p.rz, 0.07, this.flat));
+    }
+    // 다리는 몸을 따라다니고 발은 땅에 남는다: 몸이 나아간 만큼 뒤로 젖히고, 내려앉은 만큼 벌린다. 셋씩 번갈아 딛고, 뛰면 오므린다
+    this.body.updateMatrix();
+    const mv = S === 'walk' ? 1 : 0, fly = S === 'evade' || S === 'happy' ? clamp((this.body.position.y - 0.02) / 0.15) : 0;
+    for (const { g, s, i, hip } of this.legs) {
+      const ph = t * this.hopF + ((i + (s > 0 ? 0 : 1)) % 2) * Math.PI, twitch = mv || S === 'down' ? 0 : Math.max(0, Math.sin(t * 0.9 + i * 2.1 + s)) ** 12 * 0.1;
+      const h = g.position.copy(hip).applyMatrix4(this.body.matrix), dy = clamp((hip.y - h.y) / 0.42, -0.5, 0.6), go = clamp((h.z - hip.z) / 0.5, -0.5, 0.75);
+      g.rotation.z = s * (Math.max(0, Math.sin(ph)) * 0.32 * mv + lerp(dy, -0.35, fly) + twitch);
+      g.rotation.y = s * (Math.cos(ph) * 0.26 * mv + lerp(S === 'evade' ? 0 : go, 0.25, fly));
+    }
+    const k = this.eye!.uniforms.uK.value as number, u = this.ink.body.uniforms;
+    u.uGlow.value = k * 0.28;
+    u.uOut.value = 1 - clamp((k - 0.06) / 0.4);
+    this.detail.mark();
   }
 }
 
@@ -549,8 +534,12 @@ const wingMat = () =>
         float l=dot(c.rgb,vec3(.33)); vec3 o=c.rgb*(.75+.45*abs(dot(normalize(vN),uSun)))+c.rgb*l*.7*uK+vec3(.5,.6,.7)*f*l*.6; o=mix(o,vec3(1.,.95,.8),uFlashK); gl_FragColor=vec4(o,1.); }`,
   });
 export class Moth extends Creature {
+  private n: Record<string, THREE.Group>;
+  private ink: InkMat;
   private wings: THREE.Group[] = [];
   private wm = wingMat();
+  private sunk = 0;
+  private detail = new Detail(this.root, 1.3);
   constructor() {
     super();
     this.height = 1.0;
@@ -558,32 +547,20 @@ export class Moth extends Creature {
     this.hover = 0.85;
     this.hopA = 0.12;
     this.hopF = 4;
-    const m = this.mat({ dens: 13 });
-    const g = new Geo();
-    g.ball(0.15, { c: C.brass, m: 1, p: [0, 0.42, 0], s: [1, 1.1, 1] }, 18).ball(0.17, { c: C.bone, p: [0, 0.5, -0.02], s: [1.05, 0.55, 1] }, 16);
-    for (let i = 0; i < 5; i++) g.ball(0.13 - i * 0.017, { c: i % 2 ? C.brassDk : C.brass, m: 1, p: [0, 0.29 - i * 0.075, -0.035 - i * 0.04], s: [1, 0.62, 1] }, 14);
-    g.ball(0.155, { c: C.bone, m: 0.2, p: [0, 0.66, 0.05] }, 20).cyl(0.075, 0.08, 0.05, { c: C.brass, m: 1, p: [0.095, 0.675, 0.14], r: [Math.PI / 2, 0, -0.55] }, 16).cyl(0.075, 0.08, 0.05, { c: C.brass, m: 1, p: [-0.095, 0.675, 0.14], r: [Math.PI / 2, 0, 0.55] }, 16);
-    g.tube([[0.05, 0.79, 0.08], [0.13, 0.95, 0.12], [0.25, 1.06, 0.1]], 0.008, { c: C.ink, h: 0 }).tube([[-0.05, 0.79, 0.08], [-0.13, 0.95, 0.12], [-0.25, 1.06, 0.1]], 0.008, { c: C.ink, h: 0 });
-    g.poly([[-0.018, 0], [0, 0.11], [0.018, 0], [0, -0.04]], 0.01, { c: C.ink, p: [0.26, 1.07, 0.1], r: [0, 0, -0.9] }).poly([[-0.018, 0], [0, 0.11], [0.018, 0], [0, -0.04]], 0.01, { c: C.ink, p: [-0.26, 1.07, 0.1], r: [0, 0, 0.9] });
-    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) g.tube([[s * 0.09, 0.36 - i * 0.07, 0.08], [s * 0.17, 0.28 - i * 0.07, 0.18], [s * 0.13, 0.17 - i * 0.07, 0.22]], 0.014, { c: C.brassDk, m: 1 }, 8);
-    this.body.add(g.mesh(m));
-    const eye = (this.eye = glowMat('#2a1a12', 1));
-    for (const s of [-1, 1]) {
-      const e = new THREE.Mesh(new THREE.SphereGeometry(0.066, 14, 12), eye);
-      e.position.set(s * 0.105, 0.68, 0.158);
-      e.scale.z = 0.6;
-      this.body.add(e);
-      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 8), glowMat('#ffffff', 1.3));
-      hl.position.set(s * 0.105 - 0.02, 0.71, 0.198);
-      this.body.add(hl);
+    const P = heroProp('moth'), N = (this.n = P.nodes);
+    this.ink = P.mat;
+    this.mats.push(P.mat);
+    P.mat.body.uniforms.uSpec.value = 0.55;
+    for (const a of [N.antL, N.antR]) {
+      a.position.sub(N.head.position);
+      N.head.add(a);
     }
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.055), glowMat('#a98bff', 2));
-    gem.position.set(0, 0.42, 0.155);
-    this.body.add(gem);
+    this.body.add(N.moth, N.head, N.leg0L, N.leg0R, N.leg1L, N.leg1R, N.leg2L, N.leg2R);
+    // 날개 넉 장은 등의 톱니 축에 꽂힌다
     for (const s of [-1, 1])
       for (const low of [0, 1]) {
         const w = new THREE.Group();
-        w.position.set(s * 0.07, low ? 0.38 : 0.46, -0.08);
+        w.position.set(s * 0.1, low ? 0.406 : 0.49, low ? -0.163 : -0.152);
         const S = low ? 0.62 : 0.95;
         const pg = new THREE.PlaneGeometry(S, S);
         // 뿌리(왼쪽 아래)를 원점으로
@@ -599,6 +576,7 @@ export class Moth extends Creature {
         this.body.add(w);
         this.wings.push(w);
       }
+    this.detail.add(this.body);
   }
   flash(k: number, c?: string) {
     super.flash(k, c);
@@ -609,17 +587,34 @@ export class Moth extends Creature {
     this.wings.forEach((w) => (w.scale.setScalar(Math.max(0.001, 1 - k))));
   }
   protected limbs(p: CP, dt: number) {
-    const t = this.t;
-    const mad = this.state === 'windup' || this.state === 'cast' ? 1 : 0;
-    this.wm.uniforms.uK.value = damp(this.wm.uniforms.uK.value, 1 + mad * 3, 8, dt);
-    this.body.position.y += Math.sin(t * 2.6) * 0.09;
-    const f = this.state === 'stun' || this.state === 'down' ? 0.15 : 1;
+    const t = this.t, S = this.state, N = this.n, to = (v: number, x: number, r = 9) => damp(v, x, r, dt);
+    const mad = S === 'windup' || S === 'cast' ? 1 : 0, limp = S === 'stun' || S === 'down' || S === 'asleep';
+    this.wm.uniforms.uK.value = to(this.wm.uniforms.uK.value, 1 + mad * 3, 8);
+    // 쓰러지면 바닥으로 내려앉는다
+    this.sunk = to(this.sunk, S === 'down' ? 0.72 : S === 'stun' ? 0.18 : 0, 5);
+    this.body.position.y += Math.sin(t * 2.6) * 0.09 * (S === 'down' ? 0 : 1) - this.sunk;
+    const f = limp ? 0.15 : 1;
     for (const w of this.wings) {
       const { s, low } = w.userData as { s: number; low: number };
       const a = Math.sin(t * 9 * f - low * 0.6) * 0.5 * f + (mad ? -0.5 : 0.1) + (1 - f) * 0.9;
       w.rotation.y = s * a;
     }
-    void p;
+    // 머리와 더듬이, 매달린 다리가 날갯짓을 따라 흔들린다
+    N.head.rotation.set(to(N.head.rotation.x, limp ? 0.22 : p.a * 0.16 + Math.sin(t * 1.9) * 0.04), to(N.head.rotation.y, mad || limp ? 0 : Math.sin(t * 0.8) * 0.22), to(N.head.rotation.z, S === 'stun' ? Math.sin(t * 3.2) * 0.2 : Math.sin(t * 1.3) * 0.05));
+    const joy = S === 'happy' ? Math.sin(t * 13) * 0.16 : 0;
+    for (const s of [-1, 1]) {
+      const k = s > 0 ? 'L' : 'R', w = Math.sin(t * 2.3 + s * 0.7);
+      N['ant' + k].rotation.set(to(N['ant' + k].rotation.x, limp ? 0.75 : mad ? -0.3 : w * 0.07, 7), 0, s * (joy - (limp ? 0.25 : 0) + w * 0.04));
+      for (const i of [0, 1, 2]) {
+        const g = N[`leg${i}${k}`], back = i === 2 ? 1 : 0.5;
+        g.rotation.x = to(g.rotation.x, (S === 'walk' || S === 'evade' ? 0.35 : S === 'strike' ? -0.55 : limp ? 0.18 : 0.04) * back + Math.sin(t * 2.6 - i * 0.7 + s * 0.4) * 0.07 * back, 10);
+      }
+    }
+    // 배의 보석
+    const u = this.ink.body.uniforms;
+    u.uGlow.value = to(u.uGlow.value, this.hushed || S === 'down' || S === 'asleep' ? 0 : mad ? 1.1 : S === 'stun' ? 0.2 : 0.5 + Math.sin(t * 2.6) * 0.1, 8);
+    u.uOut.value = 1 - clamp(u.uGlow.value / 0.2);
+    this.detail.mark();
   }
 }
 
@@ -704,14 +699,18 @@ export class Knight extends Hero {
 
 // ───────────────────────── 그란 카리용 ─────────────────────────
 export class Carillon extends Creature {
+  private n: Record<string, THREE.Group>;
+  private ink: InkMat;
   private arms: { up: THREE.Group; fore: THREE.Group }[] = [];
-  private crown = new THREE.Group();
-  private pend = new THREE.Group();
-  private dial: THREE.Group;
-  private hands: THREE.Object3D[] = [];
   private bell = new THREE.Group();
-  private faceMat: THREE.ShaderMaterial;
-  needle = new THREE.Group();
+  /** 문자판이 보는 쪽, 시침과 분침이 돌아간 각, 달아오른 정도 */
+  private face: THREE.Quaternion;
+  private hands = [0, 0];
+  private hot = 0;
+  private roll = 0;
+  private sunk = 0;
+  private pin: THREE.Vector3;
+  private detail = new Detail(this.root, 4.5);
   /** 어느 팔로 치는가 */
   side = 1;
   mode: 'one' | 'both' | 'sweep' | 'wave' = 'one';
@@ -723,108 +722,41 @@ export class Carillon extends Creature {
     this.height = 4.4;
     this.radius = 1.9;
     this.hover = 0.55;
-    const m = this.mat({ dens: 4.2, line: 3.4 });
-    const br = '#a3843f';
+    const P = heroProp('carillon'), N = (this.n = P.nodes);
+    this.ink = P.mat;
+    this.mats.push(P.mat);
+    P.mat.body.uniforms.uSpec.value = 0.4;
+    P.mat.body.uniforms.uHot.value.set(...new THREE.Color('#f2442c').toArray(), 0);
     this.body.add(this.bell);
-    const prof: [number, number][] = [[0.0, 2.95], [0.5, 2.92], [0.78, 2.72], [0.86, 2.4], [0.92, 1.9], [1.05, 1.35], [1.3, 0.85], [1.62, 0.5], [1.7, 0.36], [1.62, 0.3], [1.4, 0.42], [1.1, 0.75], [0.8, 1.2], [0, 1.5]];
-    const b = new Geo().lathe(prof, { c: br, m: 1 }, 48);
-    for (const [y, r, w, c] of [[2.42, 0.885, 0.05, C.brassHi], [2.28, 0.9, 0.028, C.patina],  [0.5, 1.63, 0.07, C.brassHi]] as const) b.tor(r, w, { c, m: 1, p: [0, y, 0], r: [Math.PI / 2, 0, 0] }, Math.PI * 2, 48);
-    // 명문
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * Math.PI * 2;
-      b.box(0.05 + (i % 3) * 0.03, 0.13, 0.04, { c: C.patina, m: 0.8, p: [Math.sin(a) * 0.945, 1.72 + (i % 2) * 0.03, Math.cos(a) * 0.945], r: [0, a, 0] });
-    }
-    for (let i = 0; i < 9; i++) {
-      const a = i * 0.7 + 0.35;
-      const y = 0.75 + (i % 3) * 0.55;
-      const r = lerp(1.32, 0.93, clamp((y - 0.8) / 1.1));
-      b.ball(0.26, { c: C.patina, m: 0.5, p: [Math.sin(a) * r, y, Math.cos(a) * r], r: [0, a, 0], s: [1.1, 0.8 + (i % 2) * 0.7, 0.12] }, 12);
-    }
-    this.bell.add(b.mesh(m));
-    // 왕관: 톱니와 고리
-    this.crown.position.y = 3.05;
-    this.bell.add(this.crown);
-    this.crown.add(new Geo().cyl(0.36, 0.46, 0.2, { c: C.brassDk, m: 1 }, 20).tube([[-0.34, 0.05, 0], [-0.3, 0.5, 0], [0, 0.68, 0], [0.3, 0.5, 0], [0.34, 0.05, 0]], 0.085, { c: C.iron, m: 0.8 }, 20).tube([[0, 0.05, -0.34], [0, 0.45, -0.3], [0, 0.62, 0], [0, 0.45, 0.3], [0, 0.05, 0.34]], 0.07, { c: C.iron, m: 0.8 }, 20).mesh(m));
-    const cg: THREE.Mesh[] = [];
-    for (const [x, y, z, r, n, c] of [[-0.42, 0.42, -0.1, 0.42, 14, C.brass], [0.4, 0.34, -0.14, 0.34, 11, C.copper], [0.05, 0.82, -0.18, 0.3, 10, C.brassHi]] as const) {
-      const w = new Geo().gear(r, n, 0.1, { c, m: 1 }, 0.55).box(r * 1.5, 0.05, 0.06, { c, m: 1 }).box(0.05, r * 1.5, 0.06, { c, m: 1 }).mesh(m);
-      w.position.set(x, y, z);
-      this.crown.add(w);
-      cg.push(w);
-    }
-    this.crown.userData.g = cg;
-    // 검은 정숙 침
-    this.needle.position.set(0.12, 3.35, 0.18);
-    this.needle.rotation.set(0.35, 0, -0.42);
-    this.needle.add(new Geo().cyl(0.05, 0.004, 1.5, { c: '#141416', m: 0.9, p: [0, 0.1, 0] }, 10).cyl(0.085, 0.05, 0.12, { c: '#1a1a1c', m: 0.9, p: [0, 0.88, 0] }, 10).tor(0.1, 0.022, { c: '#2a2a30', m: 1, p: [0, 0.98, 0], r: [Math.PI / 2, 0, 0] }).ball(0.13, { c: '#0a090b', p: [0, -0.5, 0], s: [1.3, 0.55, 1.3], h: 0 }, 12).tube([[0.05, -0.5, 0.1], [0.12, -0.7, 0.35], [0.08, -1.1, 0.62], [0.06, -1.5, 0.74]], 0.05, { c: '#0a090b', h: 0 }).tube([[-0.08, -0.5, 0.1], [-0.16, -0.75, 0.4], [-0.2, -1.0, 0.62]], 0.036, { c: '#0a090b', h: 0 }).mesh(m));
-    this.bell.add(this.needle);
-    // 문자판 얼굴
-    this.dial = new THREE.Group();
-    this.dial.position.set(0, 1.42, 1.0);
-    this.dial.rotation.x = 0.04;
-    this.bell.add(this.dial);
-    this.dial.add(new Geo().cyl(0.7, 0.74, 0.2, { c: C.brass, m: 1, p: [0, 0, -0.08], r: [Math.PI / 2, 0, 0] }, 40).tor(0.7, 0.07, { c: C.brassHi, m: 1 }, Math.PI * 2, 44).mesh(m));
-    this.faceMat = new THREE.ShaderMaterial({
-      uniforms: { uK: { value: 0.8 }, uC: { value: new THREE.Color('#ffe2a0') }, uFlashK: { value: 0 } },
-      vertexShader: `varying vec2 vU; void main(){ vU=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader: `varying vec2 vU; uniform float uK,uFlashK; uniform vec3 uC; void main(){ float d=length(vU); float a=atan(vU.x,vU.y); float t=abs(fract(a/6.2831853*12.+.5)-.5)*2.; float big=step(.8,1.-t*d*1.1)*step(.7,d)*step(d,.92);
-        vec3 c=mix(uC*(.95-.35*d),uC*1.35,smoothstep(.5,.0,d))*uK*1.25; c=mix(c,vec3(.05,.04,.03),big*.9); c=mix(c,vec3(.05,.04,.03),smoothstep(.93,.97,d)*.9); c=mix(c,vec3(.05,.04,.03),(smoothstep(.63,.645,d)-smoothstep(.66,.675,d))*.6); gl_FragColor=vec4(mix(c,vec3(1.,.95,.85),uFlashK),1.); }`,
-    });
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.66, 44), this.faceMat);
-    disc.position.z = 0.04;
-    this.dial.add(disc);
-    // 눈: 태엽 구멍 두 개, 눈썹: 시침·분침
-    const eyes = new Geo();
-    for (const s of [-1, 1]) eyes.cyl(0.075, 0.075, 0.03, { c: C.ink, h: 0, p: [s * 0.23, 0.02, 0.06], r: [Math.PI / 2, 0, 0] }, 16).box(0.045, 0.13, 0.03, { c: C.ink, h: 0, p: [s * 0.23, -0.06, 0.06] });
-    this.dial.add(eyes.mesh(m, { line: false, shadow: false }));
-    for (const s of [-1, 1]) {
-      const h = new THREE.Group();
-      h.position.set(s * 0.05, 0.2, 0.08);
-      h.add(new Geo().poly([[0, -0.028], [s * (s > 0 ? 0.46 : 0.36), -0.014], [s * (s > 0 ? 0.52 : 0.42), 0], [s * (s > 0 ? 0.46 : 0.36), 0.014], [0, 0.028]], 0.03, { c: C.ink, h: 0 }).mesh(m, { line: false, shadow: false }));
-      this.dial.add(h);
-      this.hands.push(h);
-    }
-    this.dial.add(new Geo().cyl(0.045, 0.045, 0.06, { c: C.brassHi, m: 1, p: [0, 0.2, 0.09], r: [Math.PI / 2, 0, 0] }, 14).mesh(m));
-    // 등 뒤 장식 해머 4개
-    const back = new Geo();
-    for (const [a, l] of [[0.95, 1.5], [0.5, 1.75], [-0.5, 1.75], [-0.95, 1.5]] as const) {
-      const x = Math.sin(a), y = Math.cos(a);
-      back.cyl(0.06, 0.06, l, { c: C.iron, m: 0.8, p: [x * (0.7 + l / 2) , 2.2 + y * (0.5 + l / 2), -0.55], r: [0, 0, -a] }, 10);
-      back.cyl(0.16, 0.16, 0.5, { c: C.brassDk, m: 1, p: [x * (0.7 + l), 2.2 + y * (0.5 + l), -0.55], r: [0, 0, -a + Math.PI / 2] }, 14).tor(0.165, 0.025, { c: C.brassHi, m: 1, p: [x * (0.7 + l) + y * 0.2, 2.2 + y * (0.5 + l) - x * 0.2, -0.55], r: [0, Math.PI / 2, 0] });
-    }
-    this.bell.add(back.mesh(m));
-    // 타종 팔
-    for (const s of [-1, 1]) {
-      const up = new THREE.Group();
-      up.position.set(s * 1.02, 2.2, 0.05);
+    this.face = N.minhand.quaternion.clone();
+    this.pin = N.needle.position.clone();
+    // 타종 팔: 팔꿈치 아래는 위팔에 매달린다
+    for (const k of ['R', 'L']) {
+      const up = N['arm' + k], fore = N['fore' + k];
       up.rotation.order = 'YXZ';
-      up.add(new Geo().ball(0.34, { c: C.brass, m: 1 }, 20).cyl(0.13, 0.16, 1.15, { c: '#2f2e34', m: 0.8, p: [s * 0.08, -0.6, 0] }, 14).tor(0.17, 0.03, { c: C.brassHi, m: 1, p: [s * 0.08, -0.35, 0], r: [Math.PI / 2, 0, 0] }).mesh(m));
-      this.bell.add(up);
-      const fore = new THREE.Group();
-      fore.position.set(s * 0.08, -1.2, 0);
-      fore.add(new Geo().ball(0.24, { c: C.brassDk, m: 1 }, 16).cyl(0.12, 0.13, 1.0, { c: '#2f2e34', m: 0.8, p: [0, -0.5, 0] }, 14).cyl(0.42, 0.42, 1.05, { c: '#35343b', m: 0.85, p: [0, -1.1, 0.05], r: [Math.PI / 2, 0, 0] }, 20).tor(0.43, 0.05, { c: C.brass, m: 1, p: [0, -1.1, 0.42] }, Math.PI * 2, 26).tor(0.43, 0.05, { c: C.brass, m: 1, p: [0, -1.1, -0.32] }, Math.PI * 2, 26).cyl(0.3, 0.3, 0.06, { c: C.brassDk, m: 1, p: [0, -1.1, 0.59], r: [Math.PI / 2, 0, 0] }, 20).mesh(m));
+      fore.position.sub(up.position);
       up.add(fore);
       this.arms.push({ up, fore });
     }
-    // 진자 꼬리
-    this.pend.position.set(0, 1.1, -0.2);
-    this.pend.add(new Geo().cyl(0.04, 0.04, 1.2, { c: C.brass, m: 1, p: [0, -0.6, 0] }, 10).cyl(0.36, 0.36, 0.1, { c: C.brass, m: 1, p: [0, -1.3, 0], r: [Math.PI / 2, 0, 0] }, 28).gear(0.2, 12, 0.14, { c: C.brassHi, m: 1, p: [0, -1.3, 0] }, 0.5).mesh(m));
-    this.bell.add(this.pend);
+    for (const [k, g] of Object.entries(N)) if (!k.startsWith('fore')) this.bell.add(g);
+    this.detail.add(this.body);
   }
   protected limbs(p: CP, dt: number) {
-    const t = this.t;
+    const t = this.t, S = this.state, N = this.n;
     this.body.position.y += Math.sin(t * 1.3) * 0.09;
     // 큰 몸은 덜 눌린다
     this.body.scale.set(1, 1, 1);
     this.body.rotation.set(p.rx * 0.45, p.ry, p.rz * 0.5);
-    const sad = this.state === 'stun' || this.state === 'asleep' || this.state === 'down';
+    this.sunk = damp(this.sunk, S === 'down' ? 0.34 : 0, 6, dt);
+    this.body.position.y -= this.sunk;
+    const sad = S === 'stun' || S === 'asleep' || S === 'down', mad = S === 'windup' || S === 'strike' || S === 'cast';
     const swing = this.freed ? Math.sin(t * 2.6) * 0.16 * this.freed : 0;
-    this.bell.rotation.z = damp(this.bell.rotation.z, swing + (this.state === 'windup' && this.mode === 'one' ? -this.side * 0.12 : 0), 8, dt);
-    const g = this.crown.userData.g as THREE.Object3D[];
-    const spd = this.state === 'stun' ? 0.1 : 0.6 + Math.abs(p.a) * 2;
-    g[0].rotation.z += dt * spd;
-    g[1].rotation.z -= dt * spd * 1.25;
-    g[2].rotation.z += dt * spd * 1.5;
+    this.bell.rotation.z = damp(this.bell.rotation.z, swing + (S === 'windup' && this.mode === 'one' ? -this.side * 0.12 : 0), 8, dt);
+    // 맞물린 톱니 (이 20, 18, 18, 16개)
+    this.roll += dt * (S === 'stun' ? 0.1 : S === 'down' ? 0 : 0.6 + Math.abs(p.a) * 2);
+    N.gearA.rotation.z = this.roll;
+    N.gearB.rotation.z = N.gearC.rotation.z = (-this.roll * 20) / 18;
+    N.gearD.rotation.z = (this.roll * 20) / 16;
     this.arms.forEach((A, i) => {
       const s = i ? 1 : -1;
       const act = this.mode === 'both' || this.mode === 'wave' || s === this.side ? 1 : 0.18;
@@ -834,7 +766,8 @@ export class Carillon extends Creature {
       let uy = 0;
       let f = -0.5;
       if (this.mode === 'sweep') {
-        uy = s === this.side ? s * -a * 1.35 : 0;
+        // 더 돌리면 팔이 종을 뚫는다
+        uy = s === this.side ? s * -a * 0.8 : 0;
         ux = lerp(ux, -1.25, Math.abs(a));
         f = lerp(f, -0.1, Math.abs(a));
       } else if (a < 0) {
@@ -847,24 +780,41 @@ export class Carillon extends Creature {
         f = lerp(f, -0.32, a);
       }
       if (sad) {
-        ux = 0.1;
-        uz = s * 0.1;
-        f = -0.12;
+        // 쓰러지면 팔이 바닥에 늘어진다
+        ux = S === 'down' ? -0.55 : 0.1;
+        uz = s * (S === 'down' ? 0.3 : 0.1);
+        f = S === 'down' ? -0.75 : -0.12;
       }
-      A.up.rotation.set(ux, uy, uz);
-      A.fore.rotation.x = f;
+      // 이 모델의 팔은 처음부터 조금 벌어지고 굽어 있다
+      A.up.rotation.set(ux - 0.15, uy, uz - s * 0.32 + (sad ? s * 0.22 : 0));
+      A.fore.rotation.x = f + 0.38;
     });
-    this.pend.rotation.z = Math.sin(t * 2.6) * (sad ? 0.12 : 0.42);
-    const mad = this.state === 'windup' || this.state === 'strike' || this.state === 'cast' ? 1 : 0;
-    const brow = this.freed > 0.5 ? 0.42 : sad ? 0.4 : mad ? -0.42 : -0.12;
-    this.hands.forEach((h, i) => (h.rotation.z = damp(h.rotation.z, (i ? 1 : -1) * -brow + 0, 9, dt)));
-    const u = this.faceMat.uniforms;
-    u.uK.value = damp(u.uK.value, sad ? 0.42 : mad ? 1.25 : 0.85 + this.freed * 0.4, 6, dt);
-    u.uC.value.lerp(new THREE.Color(mad ? '#ff9a5a' : '#ffe2a0'), 1 - Math.exp(-5 * dt));
-    this.dial.localToWorld(this.light.p.set(0, 0, 0.8));
-    this.light.k = u.uK.value * 0.8;
+    // 등 뒤의 작은 망치들: 힘을 모으면 들렸다가 함께 내려친다
+    for (const i of [0, 1, 2]) {
+      const lift = S === 'windup' ? 0.2 * this.k : S === 'strike' ? -0.16 : S === 'cast' ? Math.max(0, Math.sin(t * 13 - i * 1.6)) * 0.24 : sad ? -0.12 : this.freed ? Math.max(0, Math.sin(t * 5.2 - i * 0.9)) * 0.2 * this.freed : Math.sin(t * 1.3 - i * 0.8) * 0.025;
+      N[`ham${i}L`].rotation.z = damp(N[`ham${i}L`].rotation.z, lift, 20, dt);
+      N[`ham${i}R`].rotation.z = -N[`ham${i}L`].rotation.z;
+    }
+    N.pend.rotation.z = Math.sin(t * 2.6) * (sad ? 0.12 : 0.42);
+    // 표정: 여느 때는 8시 20분으로 처지고, 성나면 10시 10분으로 치켜뜨고, 풀려나면 12시 5분이 된다
+    const to = this.freed > 0.5 ? [2.09, -2.62] : sad ? [-0.78, 0.78] : mad ? [1.0, -1.0] : [0, 0];
+    this.hands = this.hands.map((h, i) => damp(h, to[i], S === 'stun' ? 3 : 9, dt));
+    N.hourhand.quaternion.copy(this.face).multiply(_q.setFromAxisAngle(_z, this.hands[0]));
+    N.minhand.quaternion.copy(this.face).multiply(_q.setFromAxisAngle(_z, this.hands[1] + (S === 'stun' ? Math.sin(t * 5) * 0.25 : 0)));
+    // 문자판의 빛
+    const u = this.ink.body.uniforms;
+    u.uGlow.value = damp(u.uGlow.value, this.hushed || S === 'down' ? 0.02 : sad ? 0.08 : mad ? 0.34 : 0.2 + this.freed * 0.12 + Math.sin(t * 1.3) * 0.02, 6, dt);
+    this.hot = damp(this.hot, mad ? 1 : 0, mad ? 9 : 4, dt);
+    u.uHot.value.w = this.hot * 2.2;
+    this.light.c = this.hot > 0.5 ? '#ff6a48' : '#ffd98a';
+    N.minhand.localToWorld(this.light.p.set(0, 0, 0.8));
+    this.light.k = 0.25 + u.uGlow.value * 2.4;
+    this.detail.mark();
   }
   faceMode(k: number) {
     this.freed = k;
+    // 검은 정숙 침은 꽂힌 쪽으로 되짚어 뽑혀 나온다
+    this.n.needle.position.copy(this.pin).addScaledVector(_c.set(0.497, 0.367, 0.786), k * 1.6);
+    this.n.needle.visible = k < 0.98;
   }
 }
