@@ -29,6 +29,17 @@ function commonClips(b: Biped, ready: Pose) {
   });
 }
 
+/** 말만 나누는 마을 사람: 저마다의 쉬는 자세에 공용 동작을 쓴다 */
+export class Villager extends Hero {
+  protected holdR = false;
+  constructor(id: 'marta', rest: Pose) {
+    super(id);
+    commonClips(this, (this.rest = rest));
+  }
+}
+/** 갈고리 팔은 가방 위로 굽혀 든다 (곧게 내리면 가방을 뚫는다) */
+export const MARTA: Pose = { alz: 0.1, el: -0.35, arx: -0.25, arz: -0.34, er: -0.85 };
+
 // ───────────────────────── 카이 ─────────────────────────
 export class Kai extends Hero {
   vent = new THREE.Object3D();
