@@ -185,7 +185,7 @@ GLB에는 이 게임만의 약속이 몇 가지 있습니다.
 
 ### 인물 모델 다시 만들기
 
-[Blender](https://www.blender.org/download/) 5.2와 도면(`art-src/ref`의 PNG 46장)이 필요합니다. 도면과 원화는 무거워서(약 320MB) 이 저장소에 넣지 않았습니다. 게임을 돌리거나 배포할 때는 둘 다 필요 없습니다.
+[Blender](https://www.blender.org/download/) 5.2와 도면(`art-src/ref`의 PNG 46장)이 필요합니다. 도면과 원화는 무거워서(약 400MB) 이 저장소에 넣지 않았습니다. 게임을 돌리거나 배포할 때는 둘 다 필요 없습니다.
 
 ```bash
 npm run heroes

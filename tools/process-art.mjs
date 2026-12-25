@@ -1,7 +1,7 @@
 /**
  * Gemini에서 받은 원화 PNG(art-src/)를 자르고 줄여 public/art의 webp로 바꾼다.
  *   npm run art                          (또는 node tools/process-art.mjs <원화 폴더>)
- * 원화는 저장소에 없다(약 86MB). 프롬프트와 다시 만드는 법은 docs/ART_PROMPTS.md에 있다.
+ * 원화는 저장소에 없다(약 170MB). 프롬프트와 다시 만드는 법은 docs/ART_PROMPTS.md에 있다.
  */
 import sharp from 'sharp';
 import fs from 'node:fs';
