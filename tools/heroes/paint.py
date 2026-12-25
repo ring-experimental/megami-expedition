@@ -178,7 +178,21 @@ class Painter:
         if ref is not None: q = q * (base / ref)[None]
         w = w * k * (s.bk < .5)
         if gate is not None: w = w * gate
+        if s.FILL: c = s.spread(c, q, w, base)
         return mixc(c, clamp(q), w) if np.isscalar(k) or True else c, w
+    FILL, BLOT = 0, 0      # 그림이 닿지 않은 자리에 둘레의 색을 번지게 하는 정도, 금속 바탕의 수채 얼룩
+    def spread(s, c, q, w, base, h=.018):
+        """그림이 닿지 않은 자리: 같은 조각에서 가까운 그림의 밝기와 색을 이어받는다 (먹선은 빼고 잰다)"""
+        g = w * smooth(.38, .62, lum(q) / max(float(lum(base)), 1e-3)); lo = s.P.min(0) - h * 1.5; n = np.ceil((s.P.max(0) - lo) / h).astype(int) + 3; u = (s.P - lo) / h; i = u.astype(int); f = u - i
+        if g.sum() < 50: return c
+        at = lambda i: (i[:, 0] * n[1] + i[:, 1]) * n[2] + i[:, 2]; k = at((u + .5).astype(int)); G = np.stack([np.bincount(k, g * (q[:, a] if a < 3 else 1), n.prod()) for a in range(4)], -1).reshape(*n, 4); G /= max(np.percentile(G[..., 3][G[..., 3] > 0], 60), 1e-6); out = np.zeros_like(G); m = 1.0
+        for r in (1, 1, 2, 2, 4, 6, 10):
+            for a in range(3):
+                e = min(r, n[a] - 1); z = np.zeros_like(np.take(G, [0], a)); C = np.concatenate([z, np.cumsum(G, a)], a); j = np.arange(n[a]); G = (np.take(C, np.minimum(j + e + 1, n[a]), a) - np.take(C, np.maximum(j - e, 0), a)) / (2 * e + 1)
+            out += G * m; m *= .06
+        v = np.zeros((len(u), 4)); O = out.reshape(-1, 4)
+        for a in range(8): b = A([a >> 2 & 1, a >> 1 & 1, a & 1]); v += O[at(i + b)] * np.prod(np.where(b, f, 1 - f), 1)[:, None]
+        r = clamp(v[:, :3] / np.maximum(v[:, 3:], 1e-12) / A(base, float), .45, 1.5); return (c * lerp(1, r, s.FILL * (v[:, 3:] > 1e-11))).astype(F4)
     # 설정화의 밝은 바탕색 (팔레트로 옮길 때 나눈다)
     PAL0 = {'navy': hexc('#4c6072'), 'cream': hexc('#f1e3c8'), 'red': hexc('#c04132'), 'leather': hexc('#7f523b'), 'brass': hexc('#c39a55'), 'trouser': hexc('#574a3f'), 'skin': hexc('#fcd1aa'), 'steel': hexc('#a4a6a4'), 'copper': hexc('#b7683f')}
 
@@ -221,6 +235,7 @@ class Painter:
         c = s.tone(b, .09, 18)
         pt = smooth(.52, .74, fbm(s.P, 26, 41, 3)) * patina
         c = c * (1 - .22 * pt)[:, None]
+        if s.BLOT: f = fbm(s.P, 17, 61, 3); c = c * (1 + s.BLOT * (smooth(.47, .50, f) + smooth(.58, .61, f) - .9))[:, None]
         if views: c, w = s.art(c, cls, b, views, lo, hi, k, close, cut, warp=warp, vis=vis)
         d = smooth(.78, .30, s.AO) + smooth(-20, -110, s.cv) * .8
         c = mixc(c, b * A((.42, .34, .28), F4), clamp(d * .75))

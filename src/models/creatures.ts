@@ -1,12 +1,12 @@
 /** 기령(몬스터) 7종. 몸짓은 공용 수치(crouch·lunge·limb)로 표현하고, 각 종이 그 수치를 자기 몸으로 해석한다. */
 import * as THREE from 'three';
 import { C, Geo } from '../gfx/geo';
-import { Detail, heroMat, heroModel } from '../gfx/heroes';
+import { Detail, heroMat, heroModel, heroProp } from '../gfx/heroes';
 import { G, NOISE, glassMat, glowMat, type InkMat } from '../gfx/ink';
 import { artTex } from '../gfx/sky';
 import { clamp, damp, ease, lerp } from '../gfx/util';
-import { Actor, Biped, type Pose } from './actor';
-import { buildRig } from './hero';
+import { Actor, type Pose } from './actor';
+import { Hero, buildRig } from './hero';
 import type { SpringChain } from './springs';
 
 /** a: 공격 부위(-1 당김 … +1 내지름), sq: 눌림 */
@@ -77,14 +77,6 @@ export abstract class Creature extends Actor {
     this.limbs(p, dt);
   }
   protected abstract limbs(p: CP, dt: number): void;
-}
-
-function key(m: ReturnType<typeof Object>, s = 1) {
-  return new Geo()
-    .cyl(0.018 * s, 0.018 * s, 0.16 * s, { c: C.brassDk, m: 1, p: [0, 0, -0.08 * s], r: [Math.PI / 2, 0, 0] }, 8)
-    .tor(0.06 * s, 0.018 * s, { c: C.brassHi, m: 1, p: [-0.065 * s, 0, -0.18 * s] }, Math.PI * 2, 16)
-    .tor(0.06 * s, 0.018 * s, { c: C.brassHi, m: 1, p: [0.065 * s, 0, -0.18 * s] }, Math.PI * 2, 16)
-    .mesh(m as any);
 }
 
 // ───────────────────────── 태엽 톱니쥐 ─────────────────────────
@@ -640,63 +632,25 @@ export class Moth extends Creature {
 
 // ───────────────────────── 태엽 기사 ─────────────────────────
 const KR: Pose = { y: -0.02, ry: -0.3, sx: 0.1, sy: -0.1, hy: 0.35, arx: -0.75, arz: -0.3, er: -0.7, wx: -0.95, alx: -0.35, alz: 0.4, el: -1.0, lrx: 0.3, kr: 0.35, llx: -0.32, kl: 0.32 };
-export class Knight extends Biped {
-  private eye = glowMat('#ff5a2a', 1.8);
-  private keyG = new THREE.Group();
+const UP = new THREE.Vector3(0, 1, 0), hm = new THREE.Matrix4(), hq = new THREE.Quaternion(), hr = new THREE.Quaternion(), hp = new THREE.Vector3(), hx = new THREE.Vector3(), hy = new THREE.Vector3(), hz = new THREE.Vector3(), rootQ = new THREE.Quaternion();
+/** 할버드의 자루 끝, 창끝, 도끼날의 자리 (손에서 본 길이) */
+const HB = { butt: -0.87, tip: 1.35, edge: 1.05, blade: 0.313 };
+export class Knight extends Hero {
+  private glow = 1.7;
+  private slide = 0;
+  private roll = 0;
+  private axe: THREE.Group;
   hushed = false;
   constructor() {
-    super();
-    this.height = 1.66;
+    super('knight');
     this.radius = 0.7;
     this.root.scale.setScalar(1.34);
-    this.dims = { hip: 0.6, spine: 0.04, neck: 0.5, shX: 0.29, shY: 0.37, arm: 0.26, legX: 0.13, leg: 0.28 };
-    this.joints();
-    const J = this.j;
-    const m = this.mat({ dens: 8 });
-    const ir = '#4a4a54';
-    J.hips.add(new Geo().rbox(0.38, 0.18, 0.27, { c: ir, m: 0.9 }, 0.3).tor(0.195, 0.03, { c: C.brassDk, m: 1, p: [0, 0.08, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.74, 1] }).poly([[-0.13, 0.08], [0.13, 0.08], [0.15, -0.3], [0.05, -0.37], [-0.02, -0.28], [-0.09, -0.4], [-0.15, -0.3]], 0.02, { c: '#7c2226', p: [0, 0, 0.16], r: [-0.08, 0, 0] }).poly([[-0.13, 0.08], [0.13, 0.08], [0.14, -0.32], [-0.14, -0.28]], 0.02, { c: '#7c2226', p: [0, 0, -0.16], r: [0.08, 0, 0] }).mesh(m));
-    J.spine.add(
-      new Geo()
-        .lathe([[0, 0], [0.18, 0.0], [0.2, 0.1], [0.26, 0.24], [0.27, 0.34], [0.17, 0.46], [0, 0.48]], { c: ir, m: 0.9, s: [1, 1, 0.78] }, 26)
-        .poly([[-0.15, 0.02], [0.15, 0.02], [0.18, 0.36], [0.08, 0.42], [-0.08, 0.42], [-0.18, 0.36]], 0.03, { c: '#7c2226', p: [0, 0, 0.19], r: [-0.1, 0, 0] })
-        .gear(0.095, 10, 0.03, { c: C.brass, m: 1, p: [0, 0.23, 0.222], r: [-0.1, 0, 0] }, 0.4)
-        .tor(0.15, 0.05, { c: C.brassDk, m: 1, p: [0, 0.45, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.85, 1] }).mesh(m),
-    );
-    this.keyG.position.set(0, 0.26, -0.21);
-    this.keyG.add(key(m, 2.1));
-    J.spine.add(this.keyG);
-    // 투구
-    const hd = new Geo()
-      .cyl(0.16, 0.175, 0.25, { c: ir, m: 0.9, p: [0, 0.15, 0] }, 20).dome(0.162, 0.5, { c: ir, m: 0.9, p: [0, 0.272, 0], s: [1, 0.85, 1] })
-      .tor(0.17, 0.02, { c: C.brass, m: 1, p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0] }).box(0.024, 0.3, 0.05, { c: C.brass, m: 1, p: [0, 0.24, 0.152] })
-      .poly([[-0.17, 0], [0.17, 0], [0.1, -0.13], [0, -0.17], [-0.1, -0.13]], 0.04, { c: '#5a5a66', m: 0.9, p: [0, 0.165, 0.15], r: [-0.12, 0, 0] })
-      .box(0.31, 0.012, 0.02, { c: C.brassHi, m: 1, p: [0, 0.252, 0.158] })
-      .tube([[0, 0.4, 0.05], [0, 0.5, -0.06], [0, 0.46, -0.2], [0, 0.32, -0.27]], 0.034, { c: '#8c262a' });
-    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) hd.box(0.01, 0.06, 0.012, { c: '#0e0d10', h: 0, p: [s * (0.03 + i * 0.026), 0.075, 0.178 - i * 0.008], r: [-0.12, 0, 0] });
-    J.head.add(hd.mesh(m));
-    for (const s of [-1, 1]) {
-      const e = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.024, 0.02), this.eye);
-      e.position.set(s * 0.07, 0.212, 0.156);
-      e.rotation.set(0, s * 0.42, s * 0.12);
-      J.head.add(e);
-    }
-    for (const [a, f, s] of [[J.armR, J.foreR, -1], [J.armL, J.foreL, 1]] as const) {
-      a.add(new Geo().dome(0.17, 0.55, { c: C.brass, m: 1, p: [s * 0.02, -0.02, 0], r: [0, 0, s * -0.35] }).dome(0.18, 0.55, { c: ir, m: 0.9, p: [s * 0.04, -0.085, 0], r: [0, 0, s * -0.45] }).tor(0.165, 0.014, { c: C.brassHi, m: 1, p: [s * 0.03, -0.04, 0], r: [Math.PI / 2, s * 0.35, 0] }).cap(0.07, 0.15, { c: C.ironDk, m: 0.6, p: [0, -0.13, 0] }).mesh(m));
-      f.add(new Geo().ball(0.078, { c: C.brass, m: 1 }, 12).cyl(0.075, 0.098, 0.2, { c: ir, m: 0.9, p: [0, -0.12, 0] }, 14).tor(0.098, 0.014, { c: C.brass, m: 1, p: [0, -0.21, 0], r: [Math.PI / 2, 0, 0] }).ball(0.075, { c: C.ironDk, m: 0.6, p: [0, -0.265, 0] }, 12).mesh(m));
-    }
-    for (const [l, k] of [[J.legR, J.shinR], [J.legL, J.shinL]] as const) {
-      l.add(new Geo().cap(0.1, 0.16, { c: ir, m: 0.9, p: [0, -0.13, 0] }).mesh(m));
-      k.add(new Geo().ball(0.095, { c: C.brass, m: 1, p: [0, 0, 0.02] }, 12).cyl(0.085, 0.1, 0.22, { c: ir, m: 0.9, p: [0, -0.14, 0] }, 14).rbox(0.16, 0.1, 0.28, { c: ir, m: 0.9, p: [0, -0.265, 0.045] }, 0.3).rbox(0.165, 0.03, 0.12, { c: C.brass, m: 1, p: [0, -0.24, 0.13] }, 0.3).mesh(m));
-    }
-    // 할버드 (+Z가 날 쪽)
-    J.weapon.add(
-      new Geo()
-        .cyl(0.024, 0.024, 1.75, { c: C.wood, p: [0, 0, 0.05], r: [Math.PI / 2, 0, 0] }, 10).cyl(0.034, 0.034, 0.12, { c: C.brass, m: 1, p: [0, 0, 0.72], r: [Math.PI / 2, 0, 0] }, 12).cone(0.04, 0.12, { c: C.brass, m: 1, p: [0, 0, -0.88], r: [-Math.PI / 2, 0, 0] }, 10)
-        .cone(0.045, 0.34, { c: '#c4ccd6', m: 1, p: [0, 0, 1.1], r: [Math.PI / 2, 0, 0], s: [0.5, 1, 1] }, 8)
-        .poly([[0.62, 0], [0.55, -0.3], [0.68, -0.4], [0.86, -0.42], [1.02, -0.33], [0.9, -0.1], [0.88, 0]], 0.03, { c: '#c4ccd6', m: 1, r: [0, -Math.PI / 2, 0] }, 0.01)
-        .poly([[0.68, 0], [0.72, 0.2], [0.8, 0.02]], 0.03, { c: '#c4ccd6', m: 1, r: [0, -Math.PI / 2, 0] }, 0.008)
-        .mesh(m),
-    );
+    // 할버드 (+Z가 창끝, -Y가 도끼날). 감은 가죽의 가운데를 쥔다
+    const J = this.j, ax = heroProp('knight_axe');
+    J.weapon.position.set(0.05, -0.081, 0.019);
+    J.weapon.add((this.axe = ax.g));
+    this.mats.push(ax.mat);
+    this.detail.add(ax.g);
     this.rest = { ...KR, sx: 0.02, wx: -1.15, er: -0.55 };
     this.ready = KR;
     const W: Pose = { ...KR, ry: -0.8, sy: -0.7, sx: -0.12, hy: 1.1, arx: -2.35, arz: -0.75, er: -0.6, wx: -0.2, alx: -1.6, alz: 0.1, el: -0.9, y: 0.04 };
@@ -710,14 +664,48 @@ export class Knight extends Biped {
       cast: { dur: 0.6, keys: [[0, KR], [0.6, { ...KR, arx: -2.7, er: -0.2, wx: 1.4, sx: -0.1, alz: 0.7 }, ease.back]] },
       evade: { dur: 0.5, keys: [[0, KR], [0.1, { ...KR, y: 0.1, z: -0.5, sx: 0.3, llx: -0.7, kl: 0.8, lrx: -0.2, kr: 0.9, alz: 0.8 }, ease.out], [0.24, { ...KR, z: -0.65, sx: 0.4, lrx: 0.6, kr: 0.8, llx: -0.8, kl: 0.9 }], [0.5, KR]] },
       talk: { dur: 1.6, keys: [[0, KR], [0.3, { ...KR, sx: 0.24, hx: 0.3 }], [0.65, { ...KR, sx: 0.12, hx: 0.02, hy: 0.5 }], [1.05, { ...KR, sx: 0.22, hx: 0.24, hy: 0.25 }], [1.6, KR]] },
-      happy: { dur: 1, keys: [[0, KR], [0.5, { sx: 0.35, hx: 0.35, llx: -1.45, kl: 1.55, lrx: 0.15, kr: 1.75, arx: -0.9, er: -0.6, wx: -0.4, alx: -0.9, alz: -0.4, el: -1.4 }, ease.out], [1, { sx: 0.35, hx: 0.35, llx: -1.45, kl: 1.55, lrx: 0.15, kr: 1.75, arx: -0.9, er: -0.6, wx: -0.4, alx: -0.9, alz: -0.4, el: -1.4 }]] },
+      happy: { dur: 1, keys: [[0, KR], [0.5, { sx: 0.35, hx: 0.35, llx: -1.45, kl: 1.55, lrx: 0.15, kr: 1.75, arx: -0.8, arz: -0.5, er: -0.6, wx: -0.4, alx: -0.9, alz: -0.4, el: -1.4 }, ease.out], [1, { sx: 0.35, hx: 0.35, llx: -1.45, kl: 1.55, lrx: 0.15, kr: 1.75, arx: -0.8, arz: -0.5, er: -0.6, wx: -0.4, alx: -0.9, alz: -0.4, el: -1.4 }]] },
     });
   }
+  /** 걸을 때도 할버드는 어깨에 멘 채, 빈 팔만 젓는다 */
+  protected pose(): Pose {
+    const p = super.pose();
+    return this.state === 'run' ? { ...p, arx: KR.arx! + (p.arx ?? 0) * 0.12, arz: KR.arz, er: KR.er, wx: KR.wx } : p;
+  }
   protected animate(dt: number) {
+    // 비틀거리거나 무릎을 꿇을 때는 할버드를 세워 짚는다
+    this.hold = this.state === 'stun' || this.state === 'happy' ? UP : undefined;
     super.animate(dt);
-    const off = this.hushed || this.state === 'down' || this.state === 'asleep';
-    this.eye.uniforms.uK.value = damp(this.eye.uniforms.uK.value, off ? 0.05 : this.state === 'windup' ? 3 : 1.7, 8, dt);
-    this.keyG.rotation.z += dt * (off || this.state === 'stun' ? 0 : 1.1);
+  }
+  /** 할버드가 바닥을 뚫지 않게, 닿는 만큼 자루를 손 안에서 밀고 그래도 모자라면 주먹째 든다 */
+  private plant(dt: number) {
+    const J = this.j;
+    J.weapon.updateWorldMatrix(true, false);
+    hm.copy(this.root.matrixWorld).invert().multiply(J.weapon.matrixWorld).decompose(hp, hq, hx);
+    hz.set(0, 0, 1).applyQuaternion(hq);
+    const y = hp.y - 0.02, d = hz.y, X = hx.set(1, 0, 0).applyQuaternion(hq).y, Y = hy.set(0, 1, 0).applyQuaternion(hq).y;
+    const to = this.hold && d > 0.6 ? clamp(-HB.butt - y / d, -0.3, 0.5) : d > 0 ? clamp(-HB.butt - y / Math.max(d, 0.05), 0, 0.45) : -clamp(HB.tip - y / Math.max(-d, 0.05), 0, 0.35);
+    this.slide = damp(this.slide, to, 16, dt);
+    this.axe.position.z = this.slide;
+    // 도끼날이 닿으면 자루를 굴려 날을 눕힌다
+    const need = d > 0 ? Math.min(1, y / (-HB.butt - this.slide)) : -Math.min(1, y / (HB.tip + this.slide)), ok = d > 0 ? need >= d : need <= d;
+    const p = ok ? d : need, a = Math.sqrt(1 - p * p), room = (y + p * (HB.edge + this.slide)) / HB.blade, turn = Math.acos(clamp(room / Math.max(a, 1e-3), -1, 1)), at = Math.atan2(X, Y);
+    this.roll = damp(this.roll, a * Math.cos(at) > room ? (this.roll > 0.05 ? turn : -turn) - at : 0, 16, dt);
+    this.axe.rotation.z = this.roll;
+    if (ok) return;
+    hx.crossVectors(hz, UP).normalize();
+    hr.setFromAxisAngle(hx, Math.asin(need) - Math.asin(d));
+    // 뿌리에서 본 회전을 팔뚝에서 본 회전으로 바꾼다
+    J.foreR.getWorldQuaternion(hq).premultiply(this.root.getWorldQuaternion(rootQ).invert());
+    J.hand.quaternion.premultiply(hr.premultiply(rootQ.copy(hq).invert()).multiply(hq));
+  }
+  protected late(dt: number) {
+    this.plant(dt);
+    const off = this.hushed || this.state === 'down' || this.state === 'asleep', u = this.ink.body.uniforms;
+    this.glow = damp(this.glow, off ? 0.05 : this.state === 'windup' ? 3 : 1.7, 8, dt);
+    u.uGlow.value = this.glow * 0.4;
+    u.uOut.value = 1 - clamp((this.glow - 0.06) / 0.4);
+    this.bone.key.rotation.z += dt * (off || this.state === 'stun' ? 0 : 1.1);
   }
 }
 

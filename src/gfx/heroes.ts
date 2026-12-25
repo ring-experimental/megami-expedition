@@ -14,6 +14,7 @@ export type Spring = {
 export type HeroInfo = {
   height: number; dims: { hip: number; spine: number; neck: number; shX: number; shY: number; shZ: number; arm: number; legX: number; leg: number };
   /** 발목 높이 */ foot: number; /** 얼굴 그림이 덮는 상자 */ face?: number[]; /** 얼굴 가운데 높이 */ faceY: number; springs: Spring[]; quant: number;
+  /** 카이의 다리를 1로 본 다리의 굵기 */ legR?: number;
   /** 몸을 어림하는 캡슐: 관절, 거기서 본 점, 관절, 점, 굵기 */ caps?: Record<string, [string, number[], string, number[], number]>;
   /** 팔을 따라 반쯤 도는 뼈: 관절, 묶는 자세에서 팔이 벌어진 각, 따르는 정도 */ helpers?: Record<string, [string, number, number]>;
   /** 따로 움직이는 조각의 자리와 방향(세 축) */ nodes?: Record<string, { p: number[]; m: number[] }>;
@@ -23,7 +24,7 @@ export type HeroModel = { info: HeroInfo; body: THREE.SkinnedMesh; /** 눈꺼풀
 /** 뼈대 없는 물건 (검, 지팡이). 지팡이의 톱니처럼 따로 움직이는 조각은 나눠 담겨 있다 */
 type Prop = { info: HeroInfo; parts: THREE.Mesh[]; tex: Tex };
 const lib = new Map<string, HeroModel>(), props = new Map<string, Prop>();
-export const HEROES = ['kai', 'kai_sword', 'lyra', 'lyra_staff', 'tick', 'bail'] as const;
+export const HEROES = ['kai', 'kai_sword', 'lyra', 'lyra_staff', 'tick', 'bail', 'knight', 'knight_axe'] as const;
 
 const _c = new THREE.Vector3(), _p = new THREE.Vector3();
 /** 멀리서 그릴 성긴 면. 정점은 함께 쓴다 */

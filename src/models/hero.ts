@@ -111,6 +111,7 @@ export class Hero extends Biped {
       this.root.add(f, fl);
     }
     this.skirt = this.springs.filter((s) => s.o.ang !== undefined);
+    for (const l of this.legs) l.r *= h.info.legR ?? 1;
   }
   /** 쥐는 모양 */
   protected gripOf(side: 'L' | 'R'): Grip {

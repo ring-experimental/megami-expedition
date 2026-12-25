@@ -67,7 +67,7 @@ JOBS = {
     'kai': lambda: figure('kai', .14), 'lyra': lambda: figure('lyra', .14), 'tick': lambda: figure('tick', .10, importlib.import_module('tick').SCARF), 'bail': lambda: figure('bail', .14),
     'marta': lambda: figure('marta', .14), 'poppy': lambda: figure('poppy', .12), 'keeper': lambda: figure('keeper', .14),
     'kai_sword': lambda: prop('kai_sword', 'kai', 'sword_parts', 'sword_sheets', 'Sword'), 'lyra_staff': lambda: prop('lyra_staff', 'lyra_staff', painter='Staff'),
-    'knight': lambda: prop('knight', 'knight', size=2048, dist=.12), 'carillon': lambda: prop('carillon', 'carillon', size=2048, dist=.30), 'beetle': lambda: prop('beetle', 'beetle', size=2048, dist=.12),
+    'knight': lambda: figure('knight', .12), 'knight_axe': lambda: prop('knight_axe', 'knight_axe', painter='Axe'), 'carillon': lambda: prop('carillon', 'carillon', size=2048, dist=.30), 'beetle': lambda: prop('beetle', 'beetle', size=2048, dist=.12),
     'wisp': lambda: prop('wisp', 'wisp', size=1024, dist=.10), 'moth': lambda: prop('moth', 'moth', size=1024, dist=.10), 'jelly': lambda: prop('jelly', 'jelly', size=1024, dist=.10),
 }
 for n in NAMES: t = time.time(); JOBS[n](); print('[인물] %s %.0f초' % (n, time.time() - t), flush=True)
