@@ -145,12 +145,13 @@ src/
   gfx/    ink.ts             잉크 재질(셀 음영 · 해칭 · 외곽선)과 공유 유니폼 G
           sky.ts             하늘 · 안개 · 햇빛 · 그림자   post.ts  블룸과 마지막 색 단계
           models.ts heroes.ts load.ts   배경 GLB / 인물 GLB(가까이·멀리 면 전환) 불러오기
-          jelly.ts flame.ts  보일러 젤리의 속 / 램프 위스프의 불꽃과 유리
+          jelly.ts flame.ts  보일러 젤리의 속 / 램프 위스프와 베르디의 불꽃과 유리
           convert.ts tiles.ts   첫 버전 소품의 재질을 잉크로 바꾸고 벽돌·나뭇결 같은 무늬를 입힘   geo.ts  코드로 모양을 만드는 도구
   models/ actor.ts hero.ts   공통 뼈대와 자세, 표정   springs.ts 옷자락·머리카락
           heroes.ts          카이 · 리라 · 바일 · 마르타 · 포피 · 상점 주인   pippe.ts  피페
           creatures.ts       톱니쥐 · 젤리 · 위스프 · 딱정벌레 · 나방 · 기사 · 카리용
           golem.ts toad.ts tortoise.ts   증기 골렘 / 풀무 두꺼비 / 금고 거북
+          verdi.ts           베르디(위스프의 등롱에 녹청 · 엄한 얼굴 · 부러진 날개 · 전신 키)
           props.ts           배경 소품과 시계탑 조립
   anim/   actorAnim.ts       게임의 동작 이름 → models/의 자세
   data/   units.ts skills.ts items.ts negotiation.ts parts.ts fusion.ts types.ts   ← 밸런스/콘텐츠는 여기서 수정

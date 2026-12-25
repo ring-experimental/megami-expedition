@@ -3,7 +3,7 @@
  * 재질 하나에 그림 세 장을 쓴다: 색(알파는 금속도), 그늘·해칭·발광, 표정 여덟 칸.
  */
 import * as THREE from 'three';
-import { G, inkMat, type InkMat } from './ink';
+import { G, inkMat, type InkMat, type Patina } from './ink';
 import { loadGltf } from './load';
 
 export type Spring = {
@@ -29,6 +29,20 @@ export const HEROES = ['kai', 'kai_sword', 'lyra', 'lyra_staff', 'tick', 'bail',
 const _c = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Vector3(), _m = new THREE.Matrix4();
 /** 멀리서 그릴 성긴 면. 정점은 함께 쓴다 */
 const lods = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** 면 가운데 keep이 참인 것만 남긴 사본(성긴 면도 함께). p는 면의 한가운데이고, 정점은 원본과 함께 쓴다 */
+export function pare(g: THREE.BufferGeometry, keep: (p: THREE.Vector3) => boolean): THREE.BufferGeometry {
+  const o = new THREE.BufferGeometry(), at = g.attributes.position, ix = g.index!, left: number[] = [], far = lods.get(g);
+  for (const k of Object.keys(g.attributes)) o.setAttribute(k, g.attributes[k]);
+  for (let i = 0; i < ix.count; i += 3) {
+    const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)];
+    _q.set(0, 0, 0);
+    for (const v of t) _q.add(_p.fromBufferAttribute(at, v));
+    if (keep(_q.divideScalar(3))) left.push(...t);
+  }
+  o.setIndex(left);
+  if (far) lods.set(o, pare(far, keep));
+  return o;
+}
 /**
  * 화면에 작게 보이는 인물은 성긴 면으로 그린다. 얼굴이 크게 잡히면 언제나 촘촘하다.
  * 렌즈가 몸에 닿으면 망점으로 비운다. 몸속을 지나는 동안 외곽선의 안쪽이 화면을 덮지 않게 한다
@@ -119,14 +133,14 @@ export function heroModel(id: string) {
   if (!h) throw new Error(`인물 모델이 없습니다: ${id}`);
   return h;
 }
-export function heroMat(h: { info: HeroInfo; tex: Tex }, line = 2.4): InkMat {
-  return inkMat({ map: h.tex.map, plain: true, mat: [1, 0, 0.8], dens: 34, line, hero: { aux: h.tex.aux, face: h.tex.face, box: h.info.face, ps: h.info.quant } });
+export function heroMat(h: { info: HeroInfo; tex: Tex }, line = 2.4, patina?: Patina): InkMat {
+  return inkMat({ map: h.tex.map, plain: true, mat: [1, 0, 0.8], dens: 34, line, patina, hero: { aux: h.tex.aux, face: h.tex.face, box: h.info.face, ps: h.info.quant } });
 }
 /** 물건 하나를 재질과 함께 만든다. nodes는 이름으로 찾는 조각들 */
-export function heroProp(id: string, line = 2.4) {
+export function heroProp(id: string, line = 2.4, patina?: Patina) {
   const h = props.get(id);
   if (!h) throw new Error(`물건 모델이 없습니다: ${id}`);
-  const mat = heroMat(h, line), g = new THREE.Group(), nodes: Record<string, THREE.Group> = {};
+  const mat = heroMat(h, line, patina), g = new THREE.Group(), nodes: Record<string, THREE.Group> = {};
   for (const p of h.parts) {
     const n = (nodes[p.name] = new THREE.Group()), at = h.info.nodes?.[p.name];
     if (at) {

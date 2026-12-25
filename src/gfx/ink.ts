@@ -155,6 +155,24 @@ void seeThrough(vec3 P){
 #endif
 `;
 
+/** 오래된 놋쇠와 구리를 얼룩지게 덮은 녹청 */
+const PATINA = /* glsl */ `
+uniform vec4 uPat;
+float vnoise3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); vec2 a=i.xy+i.z*vec2(37.,17.), b=a+vec2(37.,17.);
+  return mix(mix(mix(h21(a),h21(a+vec2(1,0)),f.x), mix(h21(a+vec2(0,1)),h21(a+vec2(1,1)),f.x), f.y), mix(mix(h21(b),h21(b+vec2(1,0)),f.x), mix(h21(b+vec2(0,1)),h21(b+vec2(1,1)),f.x), f.y), f.z); }
+// 넓은 판과 구리를 덮는다. 굽은 모서리와 못과 고리에는 닳은 놋쇠가, 먹선 자리에는 먹이 남는다. n: 매끄러운 법선
+void verdigris(inout vec3 c, inout float metal, vec3 O, vec3 n){
+  float L = dot(c,vec3(.3,.59,.11)), cu = smoothstep(.50,.36,c.g/max(c.r,.001)), px = length(fwidth(O));
+  float worn = smoothstep(40.,110.,length(fwidth(n))/max(px,1e-6))*(1.-smoothstep(.002,.006,px))*(1.-cu*.3);   // 굽은 정도(1/m). 멀어서 못이 한 화소보다 작으면 재지 않는다
+  float v = vnoise3(O*11.+2.)*.52+vnoise3(O*25.+7.)*.30+vnoise3(O*58.+3.)*.18 + cu*.5 - worn*.42 - smoothstep(.45,.8,L)*.12, t = .5+(.5-uPat.w)*.62;
+  float e = fwidth(v)*.7+.012, on = smoothstep(t-e,t+e,v), rim = on*(1.-smoothstep(t+e,t+e+.05,v)), stain = smoothstep(t-.10,t,v)*(1.-on)*(1.-worn);
+  vec3 g = uPat.rgb*mix(.35,1.3,smoothstep(.03,.50,L))*smoothstep(.0,.05,L);
+  g *= .84+.32*smoothstep(.45,.55,vnoise3(O*34.+11.)); g = mix(g, g*1.35+.015, smoothstep(.62,.70,vnoise3(O*17.+5.))); g *= 1.-.45*rim;
+  vec3 old = mix(vec3(L),c,.86)*mix(vec3(.82,.78,.70),vec3(.60,.49,.36),stain)*(1.+.6*worn);
+  c = mix(old, g, on); metal *= 1.-.9*on;
+}
+`;
+
 const VERT = /* glsl */ `
 #ifdef UMAT
 uniform vec4 uMat;
@@ -260,6 +278,9 @@ uniform sampler2D uAux; uniform sampler2D uFace; uniform vec2 uFace2; uniform fl
 #include <shadowmask_pars_fragment>
 ${SHADE}
 ${SEE}
+#ifdef PATINA
+${PATINA}
+#endif
 #ifdef JELLY
 ${JELLY_F}
 #endif
@@ -315,6 +336,9 @@ void main(){
   #endif
   #ifdef TILES
     }
+  #endif
+  #ifdef PATINA
+    verdigris(base, m.x, vO, vN);
   #endif
   float sh = getShadowMask()*cloudShade(vP);
   m.y *= uLit;
@@ -414,7 +438,9 @@ void main(){
 
 export type InkOpts = { sway?: number; dens?: number; line?: number; ink?: string; side?: THREE.Side; tri?: THREE.Texture; triS?: number; triK?: number; /** 금속에도 무늬를 입힌다 */ triM?: boolean; /** 재료 그림 묶음 (gfx/tiles.ts, 정점 속성 aTex) */ tiles?: THREE.DataArrayTexture;
   /** UV로 입히는 그림. 알파는 금속도, cut이면 투명도 */ map?: THREE.Texture; cut?: boolean; /** 정점 속성 대신 재질 하나로 정하는 [금속, 발광, 해칭] */ mat?: [number, number, number]; /** 정점 색이 없는 모델 */ plain?: boolean;
-  /** 주인공을 가리면 망점으로 비운다 */ see?: boolean; /** 만든 인물(gfx/heroes.ts): 그늘·발광 그림과 표정 그림 */ hero?: HeroTex; /** 속이 비치는 젤리 (gfx/jelly.ts). 인물 그림이 있어야 한다 */ jelly?: boolean };
+  /** 주인공을 가리면 망점으로 비운다 */ see?: boolean; /** 만든 인물(gfx/heroes.ts): 그늘·발광 그림과 표정 그림 */ hero?: HeroTex; /** 속이 비치는 젤리 (gfx/jelly.ts). 인물 그림이 있어야 한다 */ jelly?: boolean;
+  /** 놋쇠와 구리에 앉은 녹청 */ patina?: Patina };
+export type Patina = { c: string; /** 덮인 정도 0..1 */ k: number };
 export type HeroTex = { aux: THREE.Texture; face?: THREE.Texture | null; /** 얼굴 그림이 덮는 상자 */ box?: number[]; /** 양자화한 자리의 배율 */ ps: number };
 export type InkMat = {
   body: THREE.ShaderMaterial; line: THREE.ShaderMaterial; jelly?: JellyUniforms;
@@ -437,13 +463,15 @@ export function inkMat(o: InkOpts = {}): InkMat {
   if (o.mat) defines.UMAT = 1;
   if (o.see) defines.SEE = 1;
   if (o.hero) defines.HERO = 1;
+  if (o.patina) defines.PATINA = 1;
   const jelly = o.jelly ? jellyUniforms() : undefined;
   if (jelly) defines.JELLY = 1;
+  const patina = o.patina && { uPat: { value: new THREE.Vector4(...new THREE.Color(o.patina.c).toArray(), o.patina.k) } };
   const hero = o.hero && { uAux: { value: o.hero.aux }, uFace: { value: o.hero.face ?? null }, uFBox: { value: new THREE.Vector4(...((o.hero.box ?? [9, 9, 10, 10]) as [number, number, number, number])) }, uPS: { value: o.hero.ps }, uFace2: { value: new THREE.Vector2() }, uGlow: { value: 1 }, /* 빛나던 곳이 꺼져 어두워진 정도 */ uOut: { value: 0 }, uSpec: { value: 0.9 }, /* 달아오르는 색(알파는 세기) */ uHot: { value: new THREE.Vector4(0, 0, 0, 0) } };
   const body = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, lights: true, vertexColors: !o.plain, side: o.side ?? (o.cut ? THREE.DoubleSide : THREE.FrontSide),
     defines, alphaToCoverage: !!o.cut,
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...G, ...own, ...hero, ...jelly },
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...G, ...own, ...hero, ...jelly, ...patina },
   });
   const line = new THREE.ShaderMaterial({
     vertexShader: LINE_V, fragmentShader: LINE_F, side: THREE.BackSide, defines: { ...(o.see && { SEE: 1 }), ...(o.hero && { HERO: 1 }), ...(jelly && { JELLY: 1 }) },

@@ -1,8 +1,8 @@
 /** 기령(몬스터) 7종. 몸짓은 공용 수치(crouch·lunge·limb)로 표현하고, 각 종이 그 수치를 자기 몸으로 해석한다. */
 import * as THREE from 'three';
 import { Detail, heroMat, heroModel, heroProp } from '../gfx/heroes';
-import { flameMat, sootGlass } from '../gfx/flame';
-import { DOTS, G, inkMat, type InkMat } from '../gfx/ink';
+import { EMBER, flameMat, sootGlass, type LampLook } from '../gfx/flame';
+import { DOTS, G, inkMat, type InkMat, type Patina } from '../gfx/ink';
 import { BOIL, BUBBLES, CALM, type JellyUniforms } from '../gfx/jelly';
 import { artTex } from '../gfx/sky';
 import { clamp, damp, ease, lerp } from '../gfx/util';
@@ -434,26 +434,32 @@ export class Jelly extends Creature {
 }
 
 // ───────────────────────── 램프 위스프 ─────────────────────────
+/** 등롱의 빛깔: 불꽃과 유리, 둘레를 비추는 빛, 불빛이 닿은 안쪽, 놋쇠에 앉은 녹청 */
+export type WispLook = { lamp: LampLook; light: string; lit?: string; patina?: Patina };
+const WILD: WispLook = { lamp: EMBER, light: '#ff9a3a' };
+
 export class Wisp extends Creature {
-  private rings: THREE.Object3D[] = [];
-  private wings: THREE.Group[] = [];
+  protected rings: THREE.Object3D[] = [];
+  protected wings: THREE.Group[] = [];
   private flame: THREE.Mesh;
-  private fire = flameMat();
+  private fire: THREE.ShaderMaterial;
   private glass: THREE.ShaderMaterial[] = [];
   private brass: InkMat;
   protected detail = new Detail(this.root, 1.15);
-  light = { c: '#ff9a3a', r: 5, k: 0.9, p: new THREE.Vector3(0, -99, 0) };
-  constructor() {
+  light = { c: '', r: 5, k: 0.9, p: new THREE.Vector3(0, -99, 0) };
+  constructor(look = WILD) {
     super();
+    this.light.c = look.light;
     this.height = 1.0;
     this.radius = 0.5;
     this.hover = 0.75;
     this.hopA = 0.08;
     this.hopF = 3;
     // 육각 등롱과 구리 깃 날개. 앞이 유리면이고, 고리는 하나를 둘로 쓴다
-    const P = heroProp('wisp'), N = P.nodes;
+    const P = heroProp('wisp', 2.4, look.patina), N = P.nodes;
     this.brass = P.mat;
     this.mats.push(P.mat);
+    if (look.lit) P.mat.body.uniforms.uHot.value.set(...new THREE.Color(look.lit).toArray(), 1.5);
     this.body.add(N.wisp, N.wingR, N.wingL);
     this.wings.push(N.wingR, N.wingL);
     for (const r of [N.ring, N.ring.clone()]) {
@@ -467,15 +473,16 @@ export class Wisp extends Creature {
     // 불꽃 뒤의 그을린 유리, 불꽃, 앞 유리의 차례로 그린다
     const pane = new THREE.CylinderGeometry(0.236, 0.189, 0.48, 6, 1, true);
     for (const back of [true, false]) {
-      const g = new THREE.Mesh(pane, sootGlass(back));
+      const g = new THREE.Mesh(pane, sootGlass(back, look.lamp));
       g.position.y = 0.331;
       g.rotation.y = Math.PI / 6;
       g.renderOrder = back ? 3 : 5;
       this.glass.push(g.material);
       this.body.add(g);
     }
+    this.fire = flameMat(look.lamp);
     this.flame = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.62).translate(0, 0.24, 0), this.fire);
-    this.flame.position.y = 0.105;
+    this.flame.position.y = 0.105 + (look.lamp.lift ?? 0);
     this.flame.renderOrder = 4;
     this.body.add(this.flame);
     this.detail.add(this.body);

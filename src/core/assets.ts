@@ -13,10 +13,11 @@ import { Bail, KEEPER, Kai, Lyra, MARTA, POPPY, Villager } from '../models/heroe
 import { PROP_NAMES, hasProp, makeProp } from '../models/props';
 import { Toad } from '../models/toad';
 import { Tortoise } from '../models/tortoise';
+import { Verdi } from '../models/verdi';
 
 /** Everything that stands in a scene as a unit or an NPC. */
 export const MODEL_NAMES = ['kai', 'lyra', 'knight', 'cograt', 'slime', 'beetle', 'wisp', 'golem',
-  'prism_moth', 'bellows_toad', 'strongbox_tortoise', 'grand_carillon', 'npc_marta', 'npc_bail', 'npc_poppy', 'npc_shopkeeper'] as const;
+  'prism_moth', 'bellows_toad', 'strongbox_tortoise', 'grand_carillon', 'npc_marta', 'npc_bail', 'npc_poppy', 'npc_shopkeeper', 'npc_verdi'] as const;
 export type ModelName = (typeof MODEL_NAMES)[number];
 
 /**
@@ -41,6 +42,7 @@ const ACTORS: Record<ModelName, { make: () => Actor; scale: number }> = {
   npc_marta: { make: () => new Villager('marta', MARTA), scale: 1.12 },
   npc_poppy: { make: () => new Villager('poppy', POPPY), scale: 0.804 },
   npc_shopkeeper: { make: () => new Villager('keeper', KEEPER), scale: 1.24 },
+  npc_verdi: { make: () => new Verdi(), scale: 1.05 },
 };
 /** The first version's props that have no new counterpart, repainted in ink on load (gfx/convert.ts). */
 const KEPT = ['props', 'props2'] as const;

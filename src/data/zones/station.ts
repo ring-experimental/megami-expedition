@@ -72,8 +72,8 @@ export const STATION: ZoneDef = {
     { id: 'poppy', name: '포피', x: -5, z: 1, rot: 2.6, model: 'npc_poppy', color: '#c8283a', when: () => !night() },
     { id: 'poppy', name: '포피', x: -12, z: 26, rot: 0.2, model: 'npc_poppy', color: '#c8283a', when: night },
     { id: 'shopkeeper', name: '상점 주인', x: 20, z: -14.5, rot: 3.0, model: 'npc_shopkeeper', color: '#6a4a30' },
-    // m08: the 녹청 연대 messenger on Kanna's roof
-    { id: 'verdi', name: '베르디', x: -2, z: -6, y: 4.2, rot: Math.PI, model: 'wisp', color: '#5e7a5a', when: night, silent: true },
+    // m08: the 녹청 연대 messenger on Kanna's roof, facing the camp and the camera
+    { id: 'verdi', name: '베르디', x: -2, z: -6, y: 4.2, rot: 0.6, model: 'npc_verdi', color: '#5e7a5a', when: night, silent: true },
   ],
   spots: [
     { id: 'nail_board', x: -13, z: -15, r: 2.4, label: '못판 보기 <span class="dim">(집배대 의뢰)</span>', afterFlag: 'ch1_hub_arrived' },

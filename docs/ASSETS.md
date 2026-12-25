@@ -33,6 +33,7 @@
 | `npc_marta` (마르타) | `npc_marta.glb` | `marta.glb` | `heroes.ts`의 `Villager`와 `MARTA` |
 | `npc_poppy` (포피) | `npc_poppy.glb` | `poppy.glb` | `heroes.ts`의 `Villager`와 `POPPY` |
 | `npc_shopkeeper` (상점 주인) | `npc_shopkeeper.glb` | `keeper.glb` | `heroes.ts`의 `Villager`와 `KEEPER` |
+| `npc_verdi` (베르디) | `wisp.glb` | `wisp.glb` | `verdi.ts` |
 | `prop_organ` (피페) | `props2.glb`의 조각 | `pippe.glb` | `pippe.ts` |
 
 ### 배경
@@ -153,7 +154,7 @@ node tools/process-models.mjs lamp rocks
 | 상점 주인 | 116,486 / 34,485 | 뼈 59 | `keeper.glb` 1.83MB |
 | 피페 | 89,994 / 22,762 | 조각 12 | `pippe.glb` 1.46MB |
 | 보일러 젤리 | 45,997 / 11,443 | 조각 9 | `slime.glb` 0.50MB |
-| 램프 위스프 | 49,996 / 13,998 | 조각 4 | `wisp.glb` 0.87MB |
+| 램프 위스프 (베르디도 같은 모델) | 49,996 / 13,998 | 조각 4 | `wisp.glb` 0.87MB |
 | 프리즘 나방 | 49,997 / 14,776 | 조각 10 | `moth.glb` 1.11MB |
 | 풀무 두꺼비 | 69,992 / 19,432 | 조각 20 | `toad.glb` 1.33MB |
 | 놋쇠 딱정벌레 | 79,995 / 19,991 | 조각 10 | `beetle.glb` 1.44MB |
@@ -172,6 +173,7 @@ GLB에는 이 게임만의 약속이 몇 가지 있습니다.
 - 정점 속성 `aON`에 외곽선을 밀어낼 방향과 굵기가 들어 있습니다.
 - 자세와 몸짓은 GLB에 없습니다. 모델마다의 자리는 [위의 표](#인물과-기령)에 있습니다. 두 발로 서는 인물의 공통 뼈대와 표정은 `src/models/hero.ts`, 옷자락과 머리카락의 흔들림은 `src/models/springs.ts`가 맡습니다.
 - GLB에 없고 게임이 그리는 부분도 있습니다. 보일러 젤리의 속과 입(`src/gfx/jelly.ts`), 램프 위스프의 불꽃과 유리(`src/gfx/flame.ts`), 프리즘 나방의 날개(`src/models/creatures.ts`의 `Moth`)입니다.
+- 베르디는 램프 위스프의 `wisp.glb`를 함께 씁니다. 놋쇠에 앉은 녹청(`src/gfx/ink.ts`의 `PATINA`), 초록 불꽃과 엄한 얼굴, 금 간 유리, 부러진 날개, 둘레의 고리, 사슬에 매단 전신 키는 게임이 더합니다(`src/models/verdi.ts`). 색은 `Wisp`에 넘기는 `WispLook`에 있어서, 고쳐도 야생 램프 위스프는 바뀌지 않습니다.
 
 ### 참고한 외부 모델
 
