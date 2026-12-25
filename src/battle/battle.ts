@@ -1365,8 +1365,16 @@ export class BattleMode {
     this.bui.hideCommand();
     if (result === 'victory') {
       Sfx.play('victory');
-      for (const p of this.party) if (!p.ko) { p.anim.stance = 'idle'; p.anim.play('victory'); this.faceHome(p); p.pos.copy(p.home); p.obj.rotation.y = 0; }
-      this.setCam(new THREE.Vector3(2.5, 2.4, PARTY_Z - 6), new THREE.Vector3(0, 1.2, PARTY_Z), 2.5);
+      // the party gathers around its first member in the free space under the EXP cards, facing the camera
+      let side = -1;
+      for (const [i, p] of this.party.filter((x) => !x.ko).entries()) {
+        p.anim.stance = 'idle';
+        p.anim.play('victory');
+        const dx = i ? (0.95 + p.radius * 0.6) * (side = -side) : 0;
+        p.pos.set(dx, 0, PARTY_Z + (i ? 0.45 : 0));
+        p.obj.rotation.y = Math.atan2(1.5 - dx * 0.7, -5.3);
+      }
+      this.setCam(new THREE.Vector3(2.4, 1.35, PARTY_Z - 5.3), new THREE.Vector3(2, 2.1, PARTY_Z), 2.5);
       await this.tl.wait(1.0);
       for (const p of this.party) if (!p.ko && p.effects.has('winHeal')) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.05);
       // rewards (× tactical bonus)

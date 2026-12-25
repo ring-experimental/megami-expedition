@@ -513,6 +513,7 @@ export class Chapter1 {
   }
 
   private async towerDoor() {
+    this.s.field.openTower();
     await this.say(
       ['내레이션', '(공명 결정과 압력 밸브를 끼우자 구동축이 덜컹 돌고, 봉인 문양이 재처럼 흩어진다.)'],
       ['리라', '열렸어. 안에서… 종이 우는 소리가 나.', 'worried'],

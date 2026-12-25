@@ -24,7 +24,7 @@ export const STATION: ZoneDef = {
     hills: 0.35,
     edge: [60, 84],
     seed: 21,
-    tint: { grass: '#fbeed2', dirt: '#e6d2b6', stone: '#a59b8e', trim: '#a87c30' },
+    tint: { grass: '#fbeed2', dirt: '#e6d2b6', stone: '#9c9b9c', trim: '#a87c30' },
     grass: 0.45,
     paved: 26,
   },

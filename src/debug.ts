@@ -8,6 +8,9 @@ import type { Game } from './game/game';
 import { State } from './game/state';
 import { heightAt } from './field/terrain';
 import type { Actor } from './models/actor';
+import { makeAnim } from './anim/actorAnim';
+import { getModel, type ModelName } from './core/assets';
+import { SPECIES } from './data/units';
 
 export function installDebug(game: Game) {
   const step = (s: number, render = false) => game.debugAdvance(s, render);
@@ -156,7 +159,7 @@ export function installDebug(game: Game) {
           cam.updateMatrixWorld();
           game.draw(b, 0, true);
           // copy the canvas in the same task as the render (img.decode() never settles while the tab is hidden)
-          g.drawImage(r.domElement, i * tile, j * tile);
+          g.drawImage(r.domElement, i * tile, j * tile, tile, tile);
           g.fillStyle = it.color ?? '#000';
           g.font = 'bold 24px sans-serif';
           g.fillText(it.label, i * tile + 10, j * tile + 30);
@@ -165,6 +168,59 @@ export function installDebug(game: Game) {
       delete anim.thighFollow;
       game.resize();
       ui.style.visibility = '';
+      return dbg.saveSnap(name, grid.toDataURL('image/png'));
+    },
+
+    /**
+     * Model check: stands the named models side by side on the battle stage, facing the camera (`yaw` turns
+     * them), and films an action or walking (`speed`, m/s) into one PNG with a row per time in `times`.
+     *   await dbg.lineup('beasts', ['cograt', 'slime', 'kai'], { act: 'attack', times: [0, 0.2, 0.3] })
+     */
+    async lineup(name: string, models: ModelName[], o: { act?: string; times?: number[]; speed?: number; yaw?: number; gap?: number; dist?: number; w?: number; h?: number; scale?: number; stand?: 'idle' | 'ready' } = {}) {
+      const b = game.battle, cam = b.camera, r = game.renderer;
+      const { act, times = [0.5], speed = 0, yaw = 0, gap = 2.2, w = 1800, h = 480, scale = 1 } = o;
+      for (const u of b.units) u.obj.visible = false;
+      const row = models.map((n, i) => {
+        const model = getModel(n), obj = new THREE.Group().add(model);
+        const anim = makeAnim(model, Object.values(SPECIES).find((s) => s.model === n)?.archetype ?? 'humanoid');
+        obj.position.set((i - (models.length - 1) / 2) * gap, 0, 0);
+        obj.rotation.y = yaw;
+        obj.scale.setScalar(scale);
+        anim.stance = o.stand ?? 'idle';
+        b.scene.add(obj);
+        return { obj, anim };
+      });
+      const advance = (sec: number) => { for (let t = 0; t < sec - 1e-6; t += 1 / 60) for (const x of row) x.anim.update(1 / 60); };
+      for (const x of row) x.anim.speed = speed;
+      advance(0.8);
+      if (act) for (const x of row) void x.anim.play(act);
+      const grid = document.createElement('canvas');
+      grid.width = w;
+      grid.height = h * times.length;
+      const g = grid.getContext('2d')!;
+      let at = 0;
+      for (const [i, t] of times.entries()) {
+        advance(t - at);
+        at = t;
+        r.setSize(w, h, false);
+        game.post.composer.setSize(w, h);
+        cam.aspect = w / h;
+        cam.fov = 30;
+        cam.updateProjectionMatrix();
+        const d = o.dist ?? ((models.length + 0.4) * gap) / (2 * Math.tan(THREE.MathUtils.degToRad(15)) * cam.aspect);
+        const mid = d * Math.tan(THREE.MathUtils.degToRad(15)) - 0.25;
+        cam.position.set(0, mid + 0.4, d);
+        cam.lookAt(0, mid, 0);
+        cam.updateMatrixWorld();
+        game.draw(b, 0, true);
+        g.drawImage(r.domElement, 0, i * h, w, h);
+        g.fillStyle = '#fff';
+        g.font = 'bold 20px sans-serif';
+        g.fillText(`${act ?? (speed ? 'move' : 'idle')} ${t}`, 10, i * h + 24);
+      }
+      for (const x of row) b.scene.remove(x.obj);
+      for (const u of b.units) u.obj.visible = true;
+      game.resize();
       return dbg.saveSnap(name, grid.toDataURL('image/png'));
     },
   };

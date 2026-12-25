@@ -109,6 +109,33 @@ const at = (o: THREE.Object3D, s: number, ry = 0, x = 0, y = 0, z = 0) => {
   return g;
 };
 const tree = (id: string) => model(id, partNames(id));
+/** 덤불: 나무의 잎 판(판마다 삼각형 둘)을 몇 장에 한 장씩 골라, 땅에 붙은 둥근 더미로 옮겨 심는다 */
+const bushGeo = new Map<string, THREE.BufferGeometry>();
+function bush(id: string, w: number, h: number, every = 3) {
+  const p = part(id, 'leaf');
+  let g = bushGeo.get(id);
+  if (!g) {
+    g = p.geo.clone();
+    const pos = g.attributes.position as THREE.BufferAttribute, ix = p.geo.index!, keep: number[] = [];
+    const box = new THREE.Box3().setFromBufferAttribute(pos), mid = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    const c = new THREE.Vector3(), v = new THREE.Vector3();
+    for (let q = 0; q < ix.count / 6; q += every) {
+      const ids = [0, 1, 2, 3, 4, 5].map((k) => ix.getX(q * 6 + k)), card = [...new Set(ids)];
+      c.set(0, 0, 0);
+      for (const i of card) c.addScaledVector(v.fromBufferAttribute(pos, i), 1 / card.length);
+      const t = (c.y - box.min.y) / (half.y * 2), r = w * (1.2 - 0.6 * t);
+      for (const i of card) {
+        v.fromBufferAttribute(pos, i).sub(c).multiplyScalar(0.4);
+        pos.setXYZ(i, v.x + ((c.x - mid.x) / half.x) * r, v.y + 0.04 + t * h, v.z + ((c.z - mid.z) / half.z) * r);
+      }
+      keep.push(...ids);
+    }
+    g.setIndex(keep);
+    g.computeBoundingSphere();
+    bushGeo.set(id, g);
+  }
+  return new THREE.Group().add(inkMesh(g, p.mat, { line: false, depth: p.depth }));
+}
 /** 큰 상자 위에 작은 상자. 윗면이 1m라 데이터에서 y=1로 쌓은 상자가 그 위에 얹힌다 */
 function crate() {
   const g = new THREE.Group();
@@ -138,6 +165,7 @@ const KINDS: Record<string, (() => THREE.Object3D)[]> = {
   prop_rock_b: [2, 4, 6].map((n) => () => at(model('rocks', [`r${n}`]), 1.5)),
   prop_tree: [() => tree('tree_a'), () => tree('tree_b')],
   prop_tree_b: [() => tree('tree_c'), () => tree('tree_b')],
+  prop_bush: [() => bush('tree_a', 0.72, 0.8), () => bush('tree_c', 0.6, 0.62, 2)],
   prop_clocktower: [() => new ClockTower().root],
 };
 export const PROP_NAMES = Object.keys(KINDS);

@@ -450,10 +450,10 @@ export class Game {
     } else if (this.mode === 'title') {
       this.titleT += dt;
       this.field.update(dt);
-      // a slow swing before the clock tower's face
-      const a = Math.sin(this.titleT * 0.05) * 0.5 + 0.25;
-      this.field.camera.position.set(Math.sin(a) * 40, 6 + Math.sin(this.titleT * 0.13) * 2, -52 + Math.cos(a) * 40);
-      this.field.camera.lookAt(0, 17, -52);
+      // a slow swing before the clock tower, which stands in the gap between the logo and the menu
+      const a = Math.sin(this.titleT * 0.05) * 0.14 + 0.06, r = 56, left = 11;
+      this.field.camera.position.set(Math.sin(a) * r, 4 + Math.sin(this.titleT * 0.13), -52 + Math.cos(a) * r);
+      this.field.camera.lookAt(-Math.cos(a) * left, 19.5, -52 + Math.sin(a) * left);
     } else if (!this.paused && this.mode !== 'transition') this.field.update(dt);
     this.ui.update(dt);
     if (render && !(this.paused && this.pauseRendered)) {

@@ -13,7 +13,6 @@ import { brassMat, crystalGeo, crystalMat, farTower, propMat, type CrystalKind }
 
 /** 평원, 결정 숲, 잿빛 굴뚝, 탑의 기관실, 탑 꼭대기의 종루 */
 export type StageId = 'plain' | 'crystal' | 'works' | 'engine' | 'belfry';
-const IDS: StageId[] = ['plain', 'crystal', 'works', 'engine', 'belfry'];
 
 const hgt = (x: number, z: number) => {
   const r = Math.hypot(x, z);
@@ -59,7 +58,6 @@ export class Stage {
   showAll() {
     for (const s of this.sets.values()) s.visible = true;
   }
-  static readonly IDS = IDS;
 
   update(dt: number, motes: string[]) {
     const { fx, cur } = this;
