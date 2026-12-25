@@ -4,6 +4,7 @@
  * 명암 경계에 펜 해칭을 넣고 금속은 띠 모양 반사로 칠한다. 외곽선은 뒤집힌 껍질(inverted hull)로 그린다.
  */
 import * as THREE from 'three';
+import { JELLY_F, JELLY_V, jellyUniforms, type JellyUniforms } from './jelly';
 
 export const MAX_LIGHTS = 10;
 /** 모든 잉크 재질이 공유하는 장면 유니폼 */
@@ -162,6 +163,10 @@ attribute vec4 aTex; varying vec4 vTex;
 #ifdef HERO
 attribute vec4 aON; varying vec3 vNO; varying vec3 vFace; uniform vec4 uFBox; uniform float uPS;
 #endif
+#ifdef JELLY
+varying vec3 vEye;
+${JELLY_V}
+#endif
 varying vec3 vCol; varying vec4 vMat; varying vec3 vN; varying vec3 vP; varying vec3 vO;
 uniform float uTime; uniform float uWind; uniform float uSway;
 #include <common>
@@ -170,6 +175,9 @@ uniform float uTime; uniform float uWind; uniform float uSway;
 #include <shadowmap_pars_vertex>
 void main(){
   vec3 pos = position; vec3 objectNormal = normal;
+  #ifdef JELLY
+    pos = wobble(position*uPS)/uPS; vEye = (inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz*uPS;
+  #endif
   #ifdef USE_SKINNING
     vec3 transformed = pos;
     #include <morphtarget_vertex>
@@ -245,6 +253,9 @@ uniform sampler2D uAux; uniform sampler2D uFace; uniform vec2 uFace2; uniform fl
 #include <shadowmask_pars_fragment>
 ${SHADE}
 ${SEE}
+#ifdef JELLY
+${JELLY_F}
+#endif
 void main(){
   #ifdef SEE
     seeThrough(vP);
@@ -307,7 +318,13 @@ void main(){
       vec4 f = texture2D(uFace, (uFace2+vec2(clamp(vFace.x,.004,.996), 1.-clamp(vFace.y,.004,.996)))*vec2(.25,.5));
       base = mix(base, f.rgb, f.a*vFace.z); bias = mix(bias, 0., f.a*vFace.z*.6);
     }
+    #ifdef JELLY
+      jelly(base, m.y, bias, m.z);
+    #endif
     vec3 col = inkShade2(base, N, V, vP, vO, normalize(vNO), m, sh, uDens, bias);
+    #ifdef JELLY
+      col += uSunCol*smoothstep(.45,.55,pow(max(dot(N,normalize(uSun+V)),0.),90.))*smoothstep(.42,.58,vO.y)*sh*uSpec;
+    #endif
   #else
     vec3 col = inkShade(base, N, V, vP, vO, m, sh, uDens);
   #endif
@@ -323,6 +340,10 @@ attribute vec4 aON;
 #else
 attribute vec3 aON;
 #endif
+#ifdef JELLY
+uniform float uPS;
+${JELLY_V}
+#endif
 #include <common>
 #include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
@@ -330,6 +351,9 @@ uniform float uW; uniform vec2 uRes; uniform float uLine; uniform vec3 uSun; uni
 varying vec3 vP; varying vec3 vO;
 void main(){
   vec3 n = aON.xyz; mat4 M = modelMatrix; vec3 transformed = position; float lw = 1.;
+  #ifdef JELLY
+    transformed = wobble(position*uPS)/uPS;
+  #endif
   #ifdef HERO
     lw = abs(aON.w);
   #endif
@@ -381,10 +405,10 @@ void main(){
 
 export type InkOpts = { sway?: number; dens?: number; line?: number; ink?: string; side?: THREE.Side; tri?: THREE.Texture; triS?: number; triK?: number; /** 금속에도 무늬를 입힌다 */ triM?: boolean; /** 재료 그림 묶음 (gfx/tiles.ts, 정점 속성 aTex) */ tiles?: THREE.DataArrayTexture;
   /** UV로 입히는 그림. 알파는 금속도, cut이면 투명도 */ map?: THREE.Texture; cut?: boolean; /** 정점 속성 대신 재질 하나로 정하는 [금속, 발광, 해칭] */ mat?: [number, number, number]; /** 정점 색이 없는 모델 */ plain?: boolean;
-  /** 주인공을 가리면 망점으로 비운다 */ see?: boolean; /** 만든 인물(gfx/heroes.ts): 그늘·발광 그림과 표정 그림 */ hero?: HeroTex };
+  /** 주인공을 가리면 망점으로 비운다 */ see?: boolean; /** 만든 인물(gfx/heroes.ts): 그늘·발광 그림과 표정 그림 */ hero?: HeroTex; /** 속이 비치는 젤리 (gfx/jelly.ts). 인물 그림이 있어야 한다 */ jelly?: boolean };
 export type HeroTex = { aux: THREE.Texture; face?: THREE.Texture | null; /** 얼굴 그림이 덮는 상자 */ box?: number[]; /** 양자화한 자리의 배율 */ ps: number };
 export type InkMat = {
-  body: THREE.ShaderMaterial; line: THREE.ShaderMaterial;
+  body: THREE.ShaderMaterial; line: THREE.ShaderMaterial; jelly?: JellyUniforms;
   /** 피격 섬광 0..1 */ flash(k: number, c?: string): void; dissolve(k: number): void; tint(c: string, k: number): void; lit(k: number): void;
 };
 
@@ -404,18 +428,20 @@ export function inkMat(o: InkOpts = {}): InkMat {
   if (o.mat) defines.UMAT = 1;
   if (o.see) defines.SEE = 1;
   if (o.hero) defines.HERO = 1;
+  const jelly = o.jelly ? jellyUniforms() : undefined;
+  if (jelly) defines.JELLY = 1;
   const hero = o.hero && { uAux: { value: o.hero.aux }, uFace: { value: o.hero.face ?? null }, uFBox: { value: new THREE.Vector4(...((o.hero.box ?? [9, 9, 10, 10]) as [number, number, number, number])) }, uPS: { value: o.hero.ps }, uFace2: { value: new THREE.Vector2() }, uGlow: { value: 1 }, /* 빛나던 곳이 꺼져 어두워진 정도 */ uOut: { value: 0 }, uSpec: { value: 0.9 }, /* 달아오르는 색(알파는 세기) */ uHot: { value: new THREE.Vector4(0, 0, 0, 0) } };
   const body = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, lights: true, vertexColors: !o.plain, side: o.side ?? (o.cut ? THREE.DoubleSide : THREE.FrontSide),
     defines, alphaToCoverage: !!o.cut,
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...G, ...own, ...hero },
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...G, ...own, ...hero, ...jelly },
   });
   const line = new THREE.ShaderMaterial({
-    vertexShader: LINE_V, fragmentShader: LINE_F, side: THREE.BackSide, defines: { ...(o.see && { SEE: 1 }), ...(o.hero && { HERO: 1 }) },
-    uniforms: { ...G, uW: { value: o.line ?? 2.4 }, uInk: { value: new THREE.Color(o.ink ?? '#0b0907') }, uDis: own.uDis, uSway: own.uSway },
+    vertexShader: LINE_V, fragmentShader: LINE_F, side: THREE.BackSide, defines: { ...(o.see && { SEE: 1 }), ...(o.hero && { HERO: 1 }), ...(jelly && { JELLY: 1 }) },
+    uniforms: { ...G, uW: { value: o.line ?? 2.4 }, uInk: { value: new THREE.Color(o.ink ?? '#0b0907') }, uDis: own.uDis, uSway: own.uSway, ...(jelly && { uWob: jelly.uWob, uPS: hero!.uPS }) },
   });
   return {
-    body, line,
+    body, line, jelly,
     flash: (k, c) => { own.uFlashK.value = k; if (c) own.uFlash.value.set(c); },
     dissolve: (k) => void (own.uDis.value = k),
     tint: (c, k) => { own.uTint.value.set(c); own.uTintK.value = k; },

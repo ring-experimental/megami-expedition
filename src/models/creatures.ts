@@ -1,9 +1,9 @@
 /** 기령(몬스터) 7종. 몸짓은 공용 수치(crouch·lunge·limb)로 표현하고, 각 종이 그 수치를 자기 몸으로 해석한다. */
 import * as THREE from 'three';
-import { C, Geo } from '../gfx/geo';
 import { Detail, heroMat, heroModel, heroProp } from '../gfx/heroes';
 import { flameMat, sootGlass } from '../gfx/flame';
-import { G, glassMat, glowMat, type InkMat } from '../gfx/ink';
+import { G, inkMat, type InkMat } from '../gfx/ink';
+import { BOIL, BUBBLES, CALM, type JellyUniforms } from '../gfx/jelly';
 import { artTex } from '../gfx/sky';
 import { clamp, damp, ease, lerp } from '../gfx/util';
 import { Actor, type Pose } from './actor';
@@ -12,7 +12,7 @@ import type { SpringChain } from './springs';
 
 /** a: 공격 부위(-1 당김 … +1 내지름), sq: 눌림 */
 type CP = { x: number; y: number; z: number; rx: number; ry: number; rz: number; sq: number; a: number; b: number };
-const _c = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _q = new THREE.Quaternion();
+const _c = new THREE.Vector3(), _v = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _q = new THREE.Quaternion();
 const ZERO: CP = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, sq: 1, a: 0, b: 0 };
 
 export abstract class Creature extends Actor {
@@ -279,15 +279,22 @@ export class CogRat extends Creature {
 
 // ───────────────────────── 보일러 젤리 ─────────────────────────
 export class Jelly extends Creature {
-  private gel: THREE.Mesh;
-  private gelMat: THREE.ShaderMaterial;
-  private core: THREE.Mesh;
-  private coreMat: THREE.ShaderMaterial;
-  private top = new THREE.Group();
-  private valve = new THREE.Group();
-  private needles: THREE.Object3D[] = [];
-  private gauges: THREE.Group[] = [];
-  private bubbles: THREE.Mesh[] = [];
+  private detail = new Detail(this.root, 1.17);
+  private jelly: JellyUniforms;
+  private n: Record<string, THREE.Group>;
+  /** 조각의 쉬는 자리와 방향 */
+  private rest: Record<string, { p: THREE.Vector3; q: THREE.Quaternion }> = {};
+  /** 출렁임: x·z는 휜 정도, y는 늘어난 정도 */
+  private sway = new THREE.Vector3();
+  private swayV = new THREE.Vector3();
+  private was = new THREE.Vector3(1e9, 0, 0);
+  private vel = new THREE.Vector3();
+  /** 끓는 정도, 눈두덩(+ 성남, - 걱정), 심장의 밝기 */
+  private boil = 0;
+  private brow = 0;
+  private needles = [0, 1.2];
+  /** 거품: 방위, 가운데에서 떨어진 정도, 빠르기, 크기, 오른 정도 */
+  private bubbles = Array.from({ length: BUBBLES }, (_, i) => ({ a: i * 2.4, r: 0.1 + ((i * 7) % 5) * 0.045, v: 0.11 + (i % 4) * 0.028, s: 0.0105 + ((i * 5) % 4) * 0.0045, y: (i * 0.37) % 1 }));
   vent = new THREE.Object3D();
   constructor() {
     super();
@@ -295,98 +302,135 @@ export class Jelly extends Creature {
     this.radius = 0.62;
     this.hopA = 0.22;
     this.hopF = 5;
-    const m = this.mat({ dens: 13 });
-    this.gelMat = glassMat('#3fc7b4', { alpha: 0.72, glow: 0.22, rim: '#d8fff2' });
-    // 흐르는 치마 모양
-    const pts: [number, number][] = [[0.0, 0.98], [0.2, 0.95], [0.36, 0.83], [0.45, 0.62], [0.49, 0.38], [0.56, 0.18], [0.66, 0.06], [0.64, 0.0], [0.0, 0.0]];
-    pts.reverse();
-    const lathe = new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(34), 44);
-    const pos = lathe.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      const k = 1 + Math.cos(Math.atan2(z, x) * 7) * 0.075 * clamp(1 - y * 1.8);
-      pos.setXYZ(i, x * k, y, z * k);
-    }
-    lathe.computeVertexNormals();
-    this.gel = new THREE.Mesh(lathe, this.gelMat);
-    this.gel.castShadow = true;
-    this.gel.renderOrder = 3;
-    this.body.add(this.gel);
-    // 외곽선 껍질
-    const g2 = new Geo().add(lathe, { c: '#1c6f66' }).build();
-    const line = new THREE.Mesh(g2, m.line);
-    this.gel.add(line);
-    this.coreMat = glowMat('#8ff5e4', 1.4);
-    this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), this.coreMat);
-    this.core.position.set(0, 0.3, 0);
-    this.body.add(this.core);
-    const bm = glowMat('#d9fff6', 1.1, { alpha: 0.75 });
-    for (let i = 0; i < 6; i++) {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.028 + (i % 3) * 0.012, 10, 8), bm);
-      this.body.add(b);
-      this.bubbles.push(b);
-    }
-    // 압력계 눈
-    for (const s of [-1, 1]) {
-      const g = new THREE.Group();
-      g.position.set(s * 0.17, 0.66, 0.37);
-      g.rotation.set(-0.16, s * 0.36, 0);
-      g.add(new Geo().cyl(0.108, 0.118, 0.06, { c: C.brass, m: 1, r: [Math.PI / 2, 0, 0] }, 22).tor(0.106, 0.016, { c: C.brassHi, m: 1, p: [0, 0, 0.03] }, Math.PI * 2, 24).cyl(0.092, 0.092, 0.01, { c: C.bone, g: 0.35, h: 0, p: [0, 0, 0.032], r: [Math.PI / 2, 0, 0] }, 22).mesh(m, { shadow: false }));
-      const tk = new Geo();
-      for (let i = 0; i < 9; i++) {
-        const a = Math.PI * (1.2 - (i / 8) * 1.4);
-        tk.box(0.006, 0.02, 0.004, { c: C.ink, h: 0, p: [Math.cos(a) * 0.075, Math.sin(a) * 0.075, 0.039], r: [0, 0, a - Math.PI / 2] });
-      }
-      g.add(tk.mesh(m, { line: false, shadow: false }));
-      const nd = new THREE.Group();
-      nd.add(new Geo().box(0.012, 0.075, 0.006, { c: '#14110d', h: 0, p: [0, 0.03, 0.043] }).cyl(0.016, 0.016, 0.014, { c: '#14110d', h: 0, p: [0, 0, 0.043], r: [Math.PI / 2, 0, 0] }, 10).mesh(m, { line: false, shadow: false }));
-      g.add(nd);
-      this.needles.push(nd);
+    const P = heroProp('slime'), U = P.mat.body.uniforms, tex = { map: U.uMap.value, plain: true, mat: [0, 0, 1] as [number, number, number], dens: 30, line: 2.6, ink: '#0d2f2c', hero: { aux: U.uAux.value, ps: U.uPS.value } };
+    const gel = inkMat({ ...tex, jelly: true }), lid = inkMat(tex);
+    this.jelly = gel.jelly!;
+    this.n = P.nodes;
+    U.uSpec.value = 0.6;
+    this.mats.push(P.mat, gel, lid);
+    for (const [k, g] of Object.entries(P.nodes)) {
+      const m = k === 'slime' ? gel : k.startsWith('brow') ? lid : null;
+      if (m) for (const o of g.children as THREE.Mesh[]) o.material = o.name === 'line' ? m.line : m.body;
+      // 눈두덩은 멀찍이 두고 구웠다. 눈의 자리로 옮긴다
+      const at = k.startsWith('brow') ? P.nodes['eye' + k.at(-1)] : g;
+      this.rest[k] = { p: at.position.clone(), q: at.quaternion.clone() };
       this.body.add(g);
-      this.gauges.push(g);
     }
-    // 입
-    this.body.add(new Geo().tor(0.12, 0.012, { c: '#14443f', h: 0, p: [0, 0.505, 0.435], r: [0.1, 0, Math.PI + 0.35] }, Math.PI - 0.7, 14).mesh(m, { line: false, shadow: false }));
-    // 굴뚝과 밸브
-    this.top.position.set(0, 0.95, 0);
-    this.top.add(new Geo().cyl(0.065, 0.085, 0.12, { c: C.brass, m: 1, p: [-0.12, 0.02, 0] }, 16).tor(0.066, 0.014, { c: C.brassHi, m: 1, p: [-0.12, 0.08, 0], r: [Math.PI / 2, 0, 0] }).cyl(0.03, 0.035, 0.12, { c: C.brassDk, m: 1, p: [0.1, 0.02, 0] }, 12).mesh(m));
-    this.valve.position.set(0.1, 0.09, 0);
-    this.valve.add(new Geo().tor(0.075, 0.018, { c: '#a8432e', p: [0, 0, 0], r: [Math.PI / 2, 0, 0] }, Math.PI * 2, 18).box(0.14, 0.014, 0.018, { c: '#a8432e' }).box(0.018, 0.014, 0.14, { c: '#a8432e' }).ball(0.022, { c: C.brassHi, m: 1 }, 8).mesh(m));
-    this.top.add(this.valve);
-    this.vent.position.set(-0.12, 0.14, 0);
+    this.vent.position.set(-0.151, 0.119, -0.01);
+    this.vent.rotation.z = 0.23;
     this.vent.userData.vent = 'kettle';
-    this.top.add(this.vent);
-    this.body.add(this.top);
+    this.n.top.add(this.vent);
+    this.detail.add(this.body);
   }
-  flash(k: number, c?: string) {
-    super.flash(k, c);
-    this.gelMat.uniforms.uFlashK.value = k * 0.8;
+  protected targets(): Partial<CP> {
+    const s = this.st, k = this.k, t = this.t;
+    switch (this.state) {
+      case 'windup':
+        return { z: -0.2 * k, rx: -0.12 * k, sq: 1 - 0.3 * k, a: -k, x: k > 0.6 ? Math.sin(t * 60) * 0.01 : 0 };
+      case 'strike':
+        if (s < this.lead - 0.075) return { z: -0.24, rx: -0.14, sq: 0.68, a: -1 };
+        if (s < this.lead + 0.1) return { z: 0.55, y: 0.06, rx: 0.32, sq: 1.26, a: 1 };
+        return { z: 0.12, rx: 0.06, sq: 0.9, a: 0.2 };
+      case 'cast':
+        return { y: 0.02, sq: 1.2, a: -0.6 };
+      case 'stun':
+        return { rx: 0.1, rz: Math.sin(t * 3.2) * 0.12, sq: 0.84 };
+      case 'down':
+        // 녹아내려 웅덩이가 된다
+        return { sq: 0.4 };
+      case 'guard':
+        return { z: -0.14, sq: 0.78 };
+      case 'cower':
+        return { sq: 0.76 + Math.sin(t * 34) * 0.015, x: Math.sin(t * 41) * 0.01 };
+      case 'asleep':
+        return { sq: 0.8 + Math.sin(t * 1.3) * 0.02 };
+      default:
+        return super.targets();
+    }
   }
-  dissolve(k: number) {
-    super.dissolve(k);
-    this.gelMat.uniforms.uA.value = 0.72 * (1 - k);
-    this.core.visible = k < 0.4;
+  /** 몸이 휜 만큼 얹힌 조각을 옮긴다. 휘는 식은 gfx/jelly.ts의 wobble과 같다 */
+  private ride(k: string) {
+    const g = this.n[k], r = this.rest[k], y = r.p.y, w = this.jelly.uWob.value;
+    g.position.set(r.p.x + w.x * y * y, y, r.p.z + w.y * y * y);
+    g.quaternion.setFromEuler(e0.set(2 * y * w.y, 0, -2 * y * w.x)).multiply(r.q);
+    // 놋쇠와 눈두덩은 몸이 눌리거나 늘어나도 제 모양을 지킨다
+    g.scale.set(1 / this.body.scale.x, 1 / this.body.scale.y, 1 / this.body.scale.z);
+    return g;
   }
   protected limbs(p: CP, dt: number) {
-    const t = this.t;
-    const mad = this.state === 'windup' || this.state === 'strike' ? 1 : 0;
-    this.coreMat.uniforms.uC.value.lerp(new THREE.Color(mad ? '#ff7a3a' : '#8ff5e4'), 1 - Math.exp(-6 * dt));
-    this.gelMat.uniforms.uC.value.lerp(new THREE.Color(mad ? '#4fae9c' : '#3fc7b4'), 1 - Math.exp(-6 * dt));
-    this.core.scale.setScalar(1 + Math.sin(t * 4) * 0.1 + mad * 0.35);
-    this.core.rotation.y += dt;
-    this.gel.rotation.y = Math.sin(t * 0.7) * 0.1;
+    const t = this.t, S = this.state, J = this.jelly, off = this.hushed || S === 'asleep' || S === 'down';
+    const mad = S === 'windup' || S === 'strike' || S === 'cast', sad = S === 'hurt' || S === 'cower' || S === 'stun' || S === 'down', glad = S === 'happy';
+    // 몸이 움직인 가속도로 출렁인다. 세상의 움직임을 몸의 방향으로 돌려 잰다
+    this.root.updateWorldMatrix(true, false);
+    _c.set(p.x, 0, p.z).applyMatrix4(this.root.matrixWorld);
+    _c.y = p.y;
+    if (dt > 0) {
+      const v = _v.copy(_c).sub(this.was).divideScalar(dt);
+      if (v.lengthSq() > 900) v.set(0, 0, 0);
+      const y = v.y;
+      v.y = 0;
+      v.applyQuaternion(this.root.getWorldQuaternion(_q).invert());
+      v.y = y;
+      const h = Math.min(dt, 0.033);
+      for (const a of ['x', 'y', 'z'] as const) {
+        const acc = clamp((v[a] - this.vel[a]) / Math.max(dt, 0.008), -160, 160);
+        this.swayV[a] += (-this.sway[a] * 210 - this.swayV[a] * 7.5 - acc * (a === 'y' ? 0.1 : 0.26)) * h;
+        this.sway[a] = clamp(this.sway[a] + this.swayV[a] * h, -0.2, 0.2);
+      }
+      this.vel.copy(v);
+    }
+    this.was.copy(_c);
+    const w = J.uWob.value;
+    w.x = this.sway.x + Math.sin(t * 1.3) * 0.012;
+    w.y = this.sway.z + Math.sin(t * 1.7 + 1) * 0.01;
+    w.z += dt * (2.1 + Math.min(this.speed, 4) * 1.6 + this.boil * 5);
+    w.w = damp(w.w, off ? 0.006 : 0.016 + Math.min(this.speed, 3) * 0.006 + this.boil * 0.012, 5, dt);
+    this.body.scale.y *= 1 + this.sway.y;
+    this.body.scale.x *= 1 - this.sway.y * 0.5;
+    this.body.scale.z *= 1 - this.sway.y * 0.5;
+    // 심장: 성나면 끓고, 기절하거나 침묵하면 잦아든다
+    this.boil = damp(this.boil, mad ? 1 : 0, mad ? 9 : 4, dt);
+    J.uCoreK.value = damp(J.uCoreK.value, off ? 0.06 : S === 'stun' ? 0.45 : 1, 6, dt);
+    J.uCoreC.value.forEach((c, i) => c.copy(CALM[i]).lerp(BOIL[i], this.boil));
+    J.uCore.value.set(Math.sin(t * 0.8) * 0.012, 0.19 + Math.sin(t * 1.6) * 0.008 + this.boil * 0.02, 0.11, 0.105 * (1 + Math.sin(t * (2.6 + this.boil * 9)) * 0.05 + this.boil * 0.28 + (glad ? 0.15 : 0)));
     this.bubbles.forEach((b, i) => {
-      const u = (t * (0.18 + i * 0.03) + i * 0.37) % 1;
-      b.position.set(Math.sin(i * 2.4 + t * 0.6) * 0.24 * (1 - u * 0.5), 0.1 + u * 0.72, Math.cos(i * 1.7 + t * 0.5) * 0.2);
-      b.scale.setScalar(Math.sin(u * Math.PI));
+      b.y += dt * b.v * (1 + this.boil * 2.6) * (off ? 0.25 : 1);
+      if (b.y > 1) b.y -= 1;
+      const r = b.r * (1 - b.y * 0.35), a = b.a + t * 0.12;
+      J.uBub.value[i].set(Math.sin(a) * r + Math.sin(t * 2.2 + i) * 0.008, 0.1 + b.y * 0.74, Math.cos(a) * r, b.s * Math.min(1, b.y * 8, (1 - b.y) * 7));
     });
-    const stun = this.state === 'stun' || this.state === 'down';
-    this.needles.forEach((n, i) => (n.rotation.z = stun ? t * 9 * (i ? 1 : -1) : lerp(n.rotation.z, -mad * 1.9 + 0.7 + Math.sin(t * 9 + i) * 0.09 + Math.sin(t * 1.1) * 0.25, 0.2)));
-    this.gauges.forEach((g, i) => (g.rotation.z = mad * (i ? 0.25 : -0.25)));
-    this.valve.rotation.y += dt * (0.5 + mad * 9);
-    this.top.scale.y = 1 + mad * 0.1 * Math.sin(t * 40);
-    void p;
+    // 입
+    const m = J.uMouth.value;
+    const [smile, open, wave] = mad ? [-0.62, S === 'strike' ? 0.75 : 0.12, 0.15] : glad ? [1.25, 0.95, 0] : S === 'hurt' ? [-0.25, 0.7, 0.8] : S === 'stun' ? [-0.12, 0.12, 1] : S === 'down' ? [-0.5, 0.05, 0.3] : S === 'cower' ? [-0.45, 0.1, 0.9] : S === 'guard' ? [-0.2, 0, 0.2] : off ? [0.1, 0, 0]
+      : S === 'talk' ? [0.8, 0.45 + 0.42 * Math.sin(t * 13) * Math.sin(t * 5.3), 0] : [0.95, 0.34 + Math.sin(t * 0.9) * 0.08, 0];
+    m.x = damp(m.x, smile, 13, dt);
+    m.y = damp(m.y, open, S === 'talk' ? 30 : 15, dt);
+    m.z = damp(m.z, wave, 10, dt);
+    m.w = damp(m.w, mad ? 0.17 : S === 'stun' || S === 'hurt' ? 0.13 : 0.205, 10, dt);
+    // 조각들
+    const top = this.ride('top');
+    if (mad) top.position.x += Math.sin(t * 57) * 0.0035;
+    // 몸이 납작해지면 그만큼 파묻힌다
+    const sink = (0.055 * Math.max(0, 1 - this.body.scale.y)) / this.body.scale.y;
+    top.position.y -= sink;
+    const wheel = this.ride('wheel');
+    wheel.position.y -= sink - (this.rest.wheel.p.y - this.rest.top.p.y) * (1 / this.body.scale.y - 1);
+    wheel.rotateY((this.turn += dt * (off ? 0 : mad ? 9 : glad ? 5 : 0.6)));
+    this.brow = damp(this.brow, mad ? 1 : S === 'down' ? 0 : sad ? -1 : 0, 12, dt);
+    'LR'.split('').forEach((c, i) => {
+      const s = i ? -1 : 1, f = Math.abs(this.brow);
+      this.ride('eye' + c);
+      const b = this.ride('brow' + c);
+      b.visible = f > 0.03;
+      b.translateZ(lerp(-0.075, 0.034, f)).translateY(lerp(0, -0.034, f)).rotateZ(s * this.brow * 0.36);
+      // 바늘: 평소에는 두 눈이 딴청을 부리고, 성나면 붉은 눈금으로 넘어간다
+      const to = mad ? 2.05 + Math.sin(t * 47 + i) * 0.1 : S === 'hurt' ? -1.6 : off ? -2.3 : glad ? Math.sin(t * 9) * 0.7 : (i ? 0.02 : 1.15) + Math.sin(t * 1.1 + i * 2) * 0.22 + Math.sin(t * 8.3 + i) * 0.035;
+      this.needles[i] = S === 'stun' ? this.needles[i] + dt * 11 : damp(this.needles[i] - Math.round((this.needles[i] - to) / 6.2832) * 6.2832, to, 9, dt);
+      this.ride('needle' + c).rotateZ(-s * this.needles[i]);
+    });
+    this.detail.mark();
   }
+  private turn = 0;
 }
 
 // ───────────────────────── 램프 위스프 ─────────────────────────
