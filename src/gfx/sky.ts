@@ -54,7 +54,7 @@ export class Sky {
   look!: Look;
   key!: LookKey;
   private u = {
-    t: { value: null as THREE.Texture | null }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uDim: { value: 1 },
+    t: { value: null as THREE.Texture | null }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uDim: { value: 1 }, uRidge: { value: 0 },
     uFogCol: G.uFogCol, uTime: G.uTime, uSun: G.uSun, uSunCol: G.uSunCol,
   };
   /** half: 그림자를 드리우는 땅의 반폭(m) */
@@ -65,13 +65,20 @@ export class Sky {
         side: THREE.BackSide, depthWrite: false, uniforms: this.u,
         vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
         fragmentShader: /* glsl */ `
-          varying vec3 vD; uniform sampler2D t; uniform float uTime,uDim; uniform vec3 uTop,uHor,uFogCol,uSun,uSunCol;
+          varying vec3 vD; uniform sampler2D t; uniform float uTime,uDim,uRidge; uniform vec3 uTop,uHor,uFogCol,uSun,uSunCol;
           ${NOISE}
           void main(){ vec3 d=normalize(vD);
             float el=asin(clamp(d.y,-1.,1.)); float az=atan(d.x,-d.z)/6.2831853+.5;
             vec2 uv=vec2(az*2.+.5+uTime*.0006, (el+.06)/1.02);
             vec3 c=mix(texture2D(t,vec2(uv.x,clamp(uv.y,.02,.985))).rgb, mix(uHor,uTop,smoothstep(0.,.75,d.y)), smoothstep(.62,1.,uv.y));
             c=mix(uFogCol,c*uDim,smoothstep(-.02,.13,d.y)*.85+.15*step(0.,d.y));
+            if(uRidge>.5){ // 높은 곳에서 내려다보는 먼 능선 세 겹
+              vec2 r=normalize(d.xz+1e-5); float fw=fwidth(d.y)+1e-5;
+              for(int i=0;i<3;i++){ float k=float(i);
+                float y=.012-.05*k+(vfbm(r*(5.+k*2.)+k*9.)-.5)*(.07+.03*k), e=d.y-y;
+                vec3 rc=mix(uFogCol*(1.12-.2*k),uHor*uDim,.3-.12*k)*(1.-smoothstep(0.,.12,-e)*.25);
+                c=mix(c,rc,smoothstep(fw,-fw,e)); c=mix(c,rc*.55,(1.-smoothstep(fw,fw*2.5,abs(e)))*(.35+.2*k)); }
+            }
             float s=max(dot(d,normalize(uSun*vec3(1.,.55,1.))),0.); c+=uSunCol*(pow(s,24.)*.22+pow(s,400.)*.5)*uDim;
             gl_FragColor=vec4(c,1.); }`,
       }),
@@ -104,7 +111,9 @@ export class Sky {
     this.sun.position.copy(this.sun.target.position).addScaledVector(_r.set(...this.look.dir).normalize(), 80);
     this.sun.target.updateMatrixWorld();
   }
-  set(k: LookKey) {
+  /** ridge: 지평선이 드러나는 높은 무대(종루)에서 먼 능선을 그린다 */
+  set(k: LookKey, ridge = false) {
+    this.u.uRidge.value = ridge ? 1 : 0;
     const L = (this.look = LOOK[k]);
     this.key = k;
     this.u.t.value = artTex(L.tex, { mirror: true });

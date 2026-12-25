@@ -195,7 +195,7 @@ export class BattleMode {
     for (const u of this.units) this.scene.add(u.obj);
     const [stage, look] = this.place();
     this.stage.show(stage);
-    this.sky.set(look);
+    this.sky.set(look, stage === 'belfry');
     for (const c of this.carried) this.fx.lights.remove(c.l);
     this.carried = this.units.filter((u) => u.lamp).map((u) => ({ u, l: this.fx.lights.add(new FakeLight()) }));
     // 부품 effects that act at the start
