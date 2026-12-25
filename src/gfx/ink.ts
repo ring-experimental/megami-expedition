@@ -135,18 +135,22 @@ vec3 inkFog(vec3 col, vec3 P, vec3 cam){
 }
 `;
 
-/** 카메라와 주인공 사이를 가리거나 렌즈에 바짝 붙은 소품을 만화 망점처럼 비운다. 렌즈가 속에 들어간 건물은 통째로 걷는다 */
+/** 만화 망점처럼 k(0..1)만큼 비운다. uVeil은 렌즈가 몸에 닿은 인물이 비워지는 정도 (gfx/heroes.ts의 Detail) */
+export const DOTS = /* glsl */ `
+uniform vec2 uRes; uniform float uVeil;
+void dots(float k){ if(k>0. && length(fract(mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy*190./uRes.y)-.5)<k*.72) discard; }
+`;
+/** 카메라와 주인공 사이를 가리거나 렌즈에 바짝 붙은 소품을 비운다. 렌즈가 속에 들어간 건물은 통째로 걷는다 */
 const SEE = /* glsl */ `
+${DOTS}
 #ifdef SEE
-uniform vec4 uSee,uIn; uniform vec3 uInR; uniform vec2 uRes;
+uniform vec4 uSee,uIn; uniform vec3 uInR;
 void seeThrough(vec3 P){
   vec2 h = P.xz-uIn.xy; float k = all(lessThan(abs(vec2(h.x*uIn.z-h.y*uIn.w, h.x*uIn.w+h.y*uIn.z)),uInR.xy)) ? uInR.z : 0.;
   vec3 a = uSee.xyz-cameraPosition, q = P-cameraPosition; float L = length(a); a /= L;
   float t = dot(q,a), R = mix(.6,1.2,clamp(t/L,0.,1.));
   if(uSee.w>0. && t<L-.7) k = max(k, max(1.-smoothstep(R*.5,R,length(q-a*t)), 1.-smoothstep(.9,2.,length(q)))*uSee.w);
-  if(k<=0.) return;
-  vec2 g = fract(mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy*190./uRes.y)-.5;
-  if(length(g)<k*.72) discard;
+  dots(k);
 }
 #endif
 `;
@@ -263,6 +267,7 @@ void main(){
   #ifdef SEE
     seeThrough(vP);
   #endif
+  dots(uVeil);
   float al = 1.; vec4 m = vMat;
   #ifdef MAP
     vec4 tx = texture2D(uMap, vUv);
@@ -401,6 +406,7 @@ void main(){
   #ifdef SEE
     seeThrough(vP);
   #endif
+  dots(uVeil);
   vec3 d = vP-cameraPosition; float l=length(d);
   float f = 1.-exp(-pow(l*uFogD*1.15,1.45));
   gl_FragColor = vec4(mix(uInk,uFogCol,clamp(f,0.,1.)*.92),1.);
@@ -417,7 +423,7 @@ export type InkMat = {
 
 export function inkMat(o: InkOpts = {}): InkMat {
   const own = {
-    uFlash: { value: new THREE.Color('#fff3d0') }, uFlashK: { value: 0 }, uDis: { value: 0 }, uTint: { value: new THREE.Color('#ffffff') }, uTintK: { value: 0 },
+    uFlash: { value: new THREE.Color('#fff3d0') }, uFlashK: { value: 0 }, uDis: { value: 0 }, uVeil: { value: 0 }, uTint: { value: new THREE.Color('#ffffff') }, uTintK: { value: 0 },
     uDens: { value: o.dens ?? 9 }, uSway: { value: o.sway ?? 0 }, uLit: { value: 1 },
     uTri: { value: o.tri ?? null }, uTriS: { value: o.triS ?? 0.2 }, uTriK: { value: o.triK ?? 1 },
     uMap: { value: o.map ?? null }, uTile: { value: o.tiles ?? null }, uMat: { value: new THREE.Vector4(...(o.mat ?? [0, 0, 1]), 0) },
@@ -441,7 +447,7 @@ export function inkMat(o: InkOpts = {}): InkMat {
   });
   const line = new THREE.ShaderMaterial({
     vertexShader: LINE_V, fragmentShader: LINE_F, side: THREE.BackSide, defines: { ...(o.see && { SEE: 1 }), ...(o.hero && { HERO: 1 }), ...(jelly && { JELLY: 1 }) },
-    uniforms: { ...G, uW: { value: o.line ?? 2.4 }, uInk: { value: new THREE.Color(o.ink ?? '#0b0907') }, uDis: own.uDis, uSway: own.uSway, ...(jelly && { uWob: jelly.uWob, uPS: hero!.uPS }) },
+    uniforms: { ...G, uW: { value: o.line ?? 2.4 }, uInk: { value: new THREE.Color(o.ink ?? '#0b0907') }, uDis: own.uDis, uVeil: own.uVeil, uSway: own.uSway, ...(jelly && { uWob: jelly.uWob, uPS: hero!.uPS }) },
   });
   return {
     body, line, jelly,

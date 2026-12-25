@@ -45,6 +45,9 @@ export function buildRig(h: HeroModel, have: (name: string) => THREE.Object3D | 
   const skin = (src: THREE.SkinnedMesh, m: THREE.Material, name = '') => {
     const s = new THREE.SkinnedMesh(src.geometry, m);
     s.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, h.info.height * 0.5, 0), h.info.height * 1.1);
+    // 묶는 자세의 상자 (자리는 양자화해 담겨 있다)
+    const { min, max } = src.geometry.boundingBox!;
+    s.boundingBox = new THREE.Box3(min.clone().multiplyScalar(h.info.quant), max.clone().multiplyScalar(h.info.quant));
     s.bind(sk, new THREE.Matrix4());
     s.name = name;
     return s;

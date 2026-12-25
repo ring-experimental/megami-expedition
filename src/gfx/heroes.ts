@@ -26,19 +26,36 @@ type Prop = { info: HeroInfo; parts: THREE.Mesh[]; tex: Tex };
 const lib = new Map<string, HeroModel>(), props = new Map<string, Prop>();
 export const HEROES = ['kai', 'kai_sword', 'lyra', 'lyra_staff', 'tick', 'bail', 'knight', 'knight_axe', 'wisp', 'marta', 'poppy', 'keeper', 'tortoise', 'slime', 'beetle', 'carillon', 'moth', 'golem', 'toad', 'pippe'] as const;
 
-const _c = new THREE.Vector3(), _p = new THREE.Vector3();
+const _c = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Vector3(), _m = new THREE.Matrix4();
 /** 멀리서 그릴 성긴 면. 정점은 함께 쓴다 */
 const lods = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
-/** 화면에 작게 보이는 인물은 성긴 면으로 그린다. 얼굴이 크게 잡히면 언제나 촘촘하다 */
+/**
+ * 화면에 작게 보이는 인물은 성긴 면으로 그린다. 얼굴이 크게 잡히면 언제나 촘촘하다.
+ * 렌즈가 몸에 닿으면 망점으로 비운다. 몸속을 지나는 동안 외곽선의 안쪽이 화면을 덮지 않게 한다
+ */
 export class Detail {
   private static live = new Set<Detail>();
   private list: { m: THREE.Mesh; near: THREE.BufferGeometry; far: THREE.BufferGeometry }[] = [];
   private far = false;
+  private veils = new Set<THREE.IUniform<number>>();
+  /** 쉬는 자세의 몸이 차는 상자와 그 기준. 손에 든 것은 치지 않는다 */
+  private box = new THREE.Box3();
+  private at?: THREE.Object3D;
   constructor(private root: THREE.Object3D, private height: number) {}
+  /** 몸을 먼저, 손에 드는 것은 그다음에 더한다 */
   add(o: THREE.Object3D) {
+    const body = !this.at;
+    this.at ??= o;
+    o.updateWorldMatrix(true, true);
+    const inv = _m.copy(o.matrixWorld).invert(), b = new THREE.Box3();
     o.traverse((m) => {
-      const far = m instanceof THREE.Mesh && lods.get(m.geometry);
-      if (far) this.list.push({ m: m as THREE.Mesh, near: (m as THREE.Mesh).geometry, far });
+      if (!(m instanceof THREE.Mesh)) return;
+      const far = lods.get(m.geometry), v = (m.material as THREE.ShaderMaterial).uniforms?.uVeil;
+      if (far) this.list.push({ m, near: m.geometry, far });
+      if (v) this.veils.add(v);
+      if (!body) return;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      this.box.union(b.copy((m as THREE.SkinnedMesh).boundingBox ?? m.geometry.boundingBox!).applyMatrix4(m.matrixWorld).applyMatrix4(inv));
     });
   }
   /** 다음에 그릴 때 다시 고른다 */
@@ -49,7 +66,10 @@ export class Detail {
   static pick(cam: THREE.PerspectiveCamera) {
     const c = cam.getWorldPosition(_c), K = G.uRes.value.y / (2 * Math.tan((cam.fov * Math.PI) / 360));
     for (const d of Detail.live) {
-      d.root.updateWorldMatrix(true, false);
+      d.at!.updateWorldMatrix(true, false);
+      // 렌즈와 몸 사이 (m)
+      const at = d.at!.matrixWorld, gap = d.box.distanceToPoint(_q.copy(c).applyMatrix4(_m.copy(at).invert())) * at.getMaxScaleOnAxis();
+      for (const v of d.veils) v.value = 1 - THREE.MathUtils.smoothstep(gap, 0.1, 0.45);
       const p = _p.setFromMatrixPosition(d.root.matrixWorld), H = d.height * d.root.matrixWorld.getMaxScaleOnAxis();
       const dy = c.y - Math.min(Math.max(c.y, p.y), p.y + H);
       // 화면에 보이는 키(화소). 경계에서 오락가락하지 않게 지금 상태에 조금 더 머문다

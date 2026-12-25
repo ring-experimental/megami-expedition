@@ -1,10 +1,11 @@
 /** 등불 요정의 얼굴 있는 불꽃과 그을린 등롱 유리 */
 import * as THREE from 'three';
-import { G, NOISE } from './ink';
+import { DOTS, G, NOISE } from './ink';
 
 const FLAME = /* glsl */ `
 varying vec2 vP; varying vec3 vF; uniform float uTime,uMad,uJoy,uShut,uOpen,uDizzy,uK;
 ${NOISE}
+${DOTS}
 /** 둥근 밑에서 뾰족하게 솟아 흔들리는 혀 */
 float tongue(vec2 p, vec2 c, float r, float h, float ph){
   float y=clamp((p.y-c.y)/h,0.,1.); float s=(sin(uTime*4.3+ph-p.y*17.)*.020+sin(uTime*7.9+ph*2.-p.y*31.)*.008)*y;
@@ -16,6 +17,7 @@ float shape(vec2 p, float ph){
   return min(d,tongue(p,vec2(.057,.132),.046,(.135+.040*sin(uTime*7.1+4.+ph))*k,ph+4.)); }
 float cov(float d){ return clamp(.5-d/max(fwidth(d),1e-5),0.,1.); }
 void main(){
+  dots(uVeil);
   vec2 p=vP; float d=shape(p,0.); vec2 b=vec2(0.,.060);
   // 떨어져 오르는 불티
   for(int i=0;i<3;i++){ float f=fract(uTime*.55+float(i)*.37), x=(float(i)-1.)*.055+sin(uTime*3.+float(i)*2.)*.012; d=min(d,length((p-vec2(x,.27+f*.17))*vec2(1.,.72))-.0095*(1.-f)); }
@@ -49,7 +51,7 @@ void main(){
 export function flameMat() {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uTime: G.uTime, uMad: { value: 0 }, uJoy: { value: 0 }, uShut: { value: 0 }, uOpen: { value: 0 }, uDizzy: { value: 0 }, uK: { value: 1 } },
+    uniforms: { uTime: G.uTime, uMad: { value: 0 }, uJoy: { value: 0 }, uShut: { value: 0 }, uOpen: { value: 0 }, uDizzy: { value: 0 }, uK: { value: 1 }, uRes: G.uRes, uVeil: { value: 0 } },
     vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vF; void main(){ vP=position.xy; vF=normalize((modelViewMatrix*vec4(0.,0.,1.,0.)).xyz);
       vec4 mv=modelViewMatrix*vec4(0.,position.y,0.,1.); mv.x+=position.x*length(modelMatrix[0].xyz); gl_Position=projectionMatrix*mv; }`,
     fragmentShader: FLAME,
@@ -60,11 +62,13 @@ export function flameMat() {
 export function sootGlass(back: boolean) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: back ? THREE.BackSide : THREE.FrontSide,
-    uniforms: { uSun: G.uSun, uLit: { value: 1 }, uK: { value: 1 } },
+    uniforms: { uSun: G.uSun, uLit: { value: 1 }, uK: { value: 1 }, uRes: G.uRes, uVeil: { value: 0 } },
     vertexShader: /* glsl */ `varying vec3 vO; varying vec3 vP; void main(){ vO=position; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */ `varying vec3 vO; varying vec3 vP; uniform vec3 uSun; uniform float uLit,uK;
       ${NOISE}
+      ${DOTS}
       void main(){
+        dots(uVeil);
         float s=1.0471976, i=floor(atan(vO.x,vO.z)/s), ac=(i+.5)*s, u=vO.x*cos(ac)-vO.z*sin(ac), y=vO.y; vec2 q=vec2(u+i*1.7,y);
         vec3 N=normalize(cross(dFdx(vP),dFdy(vP))), V=normalize(cameraPosition-vP); float f=1.-abs(dot(N,V));
         float e=min(.112-abs(u),.21-abs(y+.01)), soot=smoothstep(.50,.62,vfbm(q*vec2(17.,11.))+.34*smoothstep(.055,.0,e)+.16*smoothstep(.0,-.2,y));

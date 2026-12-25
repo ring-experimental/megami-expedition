@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Detail, heroMat, heroModel, heroProp } from '../gfx/heroes';
 import { flameMat, sootGlass } from '../gfx/flame';
-import { G, inkMat, type InkMat } from '../gfx/ink';
+import { DOTS, G, inkMat, type InkMat } from '../gfx/ink';
 import { BOIL, BUBBLES, CALM, type JellyUniforms } from '../gfx/jelly';
 import { artTex } from '../gfx/sky';
 import { clamp, damp, ease, lerp } from '../gfx/util';
@@ -315,6 +315,7 @@ export class Jelly extends Creature {
       // 눈두덩은 멀찍이 두고 구웠다. 눈의 자리로 옮긴다
       const at = k.startsWith('brow') ? P.nodes['eye' + k.at(-1)] : g;
       this.rest[k] = { p: at.position.clone(), q: at.quaternion.clone() };
+      g.position.copy(at.position);
       this.body.add(g);
     }
     this.vent.position.set(-0.151, 0.119, -0.01);
@@ -572,10 +573,11 @@ export class Beetle extends Creature {
 const wingMat = () =>
   new THREE.ShaderMaterial({
     transparent: true, side: THREE.DoubleSide, depthWrite: true,
-    uniforms: { t: { value: artTex('dec_wing') }, uK: { value: 1 }, uFlashK: { value: 0 }, uSun: G.uSun },
+    uniforms: { t: { value: artTex('dec_wing') }, uK: { value: 1 }, uFlashK: { value: 0 }, uSun: G.uSun, uRes: G.uRes, uVeil: { value: 0 } },
     vertexShader: `varying vec2 vU; varying vec3 vN; varying vec3 vP; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `varying vec2 vU; varying vec3 vN; varying vec3 vP; uniform sampler2D t; uniform float uK,uFlashK; uniform vec3 uSun;
-      void main(){ vec4 c=texture2D(t,vU); if(c.a<.5) discard; vec3 V=normalize(cameraPosition-vP); float f=pow(1.-abs(dot(normalize(vN),V)),2.);
+      ${DOTS}
+      void main(){ dots(uVeil); vec4 c=texture2D(t,vU); if(c.a<.5) discard; vec3 V=normalize(cameraPosition-vP); float f=pow(1.-abs(dot(normalize(vN),V)),2.);
         float l=dot(c.rgb,vec3(.33)); vec3 o=c.rgb*(.75+.45*abs(dot(normalize(vN),uSun)))+c.rgb*l*.7*uK+vec3(.5,.6,.7)*f*l*.6; o=mix(o,vec3(1.,.95,.8),uFlashK); gl_FragColor=vec4(o,1.); }`,
   });
 export class Moth extends Creature {
