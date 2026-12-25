@@ -342,7 +342,7 @@ class FolkPainter(Painter):
     def m_spark(s): s.end(np.ones((len(s.P), 3), F4), 0.0, occ=np.ones(len(s.P), F4), hat=0.0, glow=.30)
     def m_brow(s):
         v, u = s.a('bv'), s.a('bu'); c = s.tone(hexc(s.BROWC), .05, 40); c = c * (1 + .10 * smooth(.35, .75, v))[:, None]; g = np.maximum(smooth(.20, .11, v), smooth(.82, .90, v)); g = np.maximum(g, smooth(.035, .015, u)); g = np.maximum(g, smooth(.90, .96, u)); s.end(mixc(c, INK, g * .95), 0.0, occ=np.ones(len(v), F4), hat=0.0)
-    def m_hair(s): s.PAL = {**s.PAL, 'hair': s.HAIR['base']}; s.hairp(lo=s.HAIR['lo'], hi=s.HAIR['hi'], hk=s.HAIR['hk'], cen=tuple(s.H.cen() - A((0, .002, .012))))
+    def m_hair(s): s.PAL = {**s.PAL, 'hair': s.HAIR['base']}; s.hairp(lo=s.HAIR['lo'], hi=s.HAIR['hi'], hk=s.HAIR['hk'], **{k: s.HAIR[k] for k in ('crev', 'omin') if k in s.HAIR}, cen=tuple(s.H.cen() - A((0, .002, .012))))
     def m_brass(s): s.metal([k for k in 'FLRB' if k in s.sheets], k=.75)
     def m_brassfine(s): s.metal((), col='#c99c52', scr=.4)
     def m_brassbtn(s): s.metal((), col='#cfa355', scr=.0, patina=.4)

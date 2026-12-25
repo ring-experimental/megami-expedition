@@ -241,8 +241,8 @@ class Painter:
         k = np.abs(((an + 2.35) / .5875 + .5) % 1 - .5) * .5875 * r; ink = np.maximum(ink, line(k, .025) * (r > .66) * (r < .89) * ok)
         k = np.abs(((an + 2.35) / .1175 + .5) % 1 - .5) * .1175 * r; ink = np.maximum(ink, line(k, .0125) * (r > .77) * (r < .89) * ok)
         s.end(mixc(c, INK, ink * .9), 0.0, occ=np.ones(len(r), F4), hat=0.0, glow=0.0)
-    def hairp(s, base='hair', lo='#3f2a21', hi='#a0785c', hk=1.0, cen=(0, 1.45, 0.0), halo=((.80, .13, 1.0), (.42, .10, .55))):
-        """머리카락: 뿌리와 안쪽은 어둡고, 결을 따라 끊긴 붓자국이 정수리를 띠처럼 두른다. halo: (높이각 sin, 너비, 세기)"""
+    def hairp(s, base='hair', lo='#3f2a21', hi='#a0785c', hk=1.0, cen=(0, 1.45, 0.0), halo=((.80, .13, 1.0), (.42, .10, .55)), crev=.7, omin=None):
+        """머리카락: 뿌리와 안쪽은 어둡고, 결을 따라 끊긴 붓자국이 정수리를 띠처럼 두른다. halo: (높이각 sin, 너비, 세기), crev: 다발이 맞물린 틈의 먹, omin: 그늘의 가장 어두운 정도"""
         b, d, h = hexc(s.PAL[base]), hexc(lo), hexc(hi)
         v, u, o, k = s.a('hv'), s.a('hu'), s.a('ho'), s.a('id')
         c = s.tone(b, .035, 12)
@@ -264,5 +264,5 @@ class Painter:
         g = np.zeros(len(u), F4)
         for t in (-.42, .28): g = np.maximum(g, line(u - t - (k - .5) * .5 - (v - .5) * .25 * np.sign(t), w * .55) * smooth(.36, .56, v + (n2(k * 77 + t, v * 0, 64) - .5) * .4) * smooth(1.0, .88, v) * (n2(k * 191 + t * 9, u * 0, 65) > .50))
         c = mixc(c, INK, g * .75 * smooth(-.1, .2, o))
-        c = mixc(c, INK, smooth(.20, .06, s.AO) * .7)
-        s.end(c, 0.0, hat=.35)
+        c = mixc(c, INK, smooth(.20, .06, s.AO) * crev)
+        s.end(c, 0.0, hat=.35, **({} if omin is None else dict(occ=np.maximum(smooth(.10, .62, s.AO), omin))))

@@ -22,9 +22,13 @@ def hair():
     L, k = [], [0]
     def raw(P, w, th=None, **o): k[0] += 1; L.append(H.lock(P, w, th, seed=k[0], **o))
     vol = lambda p: H.cap(p, .0060, .0185); C = H.cen(); WH = norm(A((.004, .235, -.050)))
+    skin = lambda p: smin(H.face_sdf(p, False), H.neck_sdf(p), .012)
     def cap(p):
-        line = 1.560 - .068 * smooth(.100, .030, p[:, 2]) - .086 * smooth(.012, -.030, p[:, 2]); return smax(smin(vol(p), H.neck_sdf(p) - .0045, .012), line - p[:, 1], .008)
-    w = .17; base = sdf_mesh(cap, (-w, 1.36, -.17), (w, 1.74, .18), .0055, relax=2)
+        # 목덜미는 살갗을 따라 얇게 붙고, 옷깃 바로 위에서 짧은 끝들이 들쭉날쭉하게 끝난다
+        a = np.arctan2(p[:, 0], -p[:, 2]); u = a / .235 + .35 * np.sin(a * 3.1 + .6); zig = np.abs((u % 1) - .5) * 2; bk = smooth(-.020, -.045, p[:, 2])
+        line = 1.560 - .068 * smooth(.100, .030, p[:, 2]) - .088 * smooth(.012, -.030, p[:, 2]) + bk * (.0130 * (zig - .5) + .006 * np.sin(a * 5.3))
+        return smax(smin(vol(p), skin(p) - .0038, .014), line - p[:, 1], .003)
+    w = .17; base = sdf_mesh(cap, (-w, 1.36, -.17), (w, 1.74, .18), .0042, relax=2)
     def flow(tip, w, s=.3, lift=.005, th=.33, side=0.0, wh=WH, **o):
         """가마(wh)와 끝점 사이의 s 자리에서 나와 두상을 타고 흐르다가 끝에서만 떨어지는 다발"""
         tip = A(tip, float); d = norm(tip - C); o = {**dict(sharp=.92, peak=.52, cone=1.55, root=.7), **o}; raw(H.hug(norm(lerp(wh, d, s)), tip, lift, n=7, side=side, f=vol), w, w * th, **o)
@@ -35,11 +39,6 @@ def hair():
             r = R.uniform(-1, 1, 5); a = lerp(a0, a1, (i + .5) / n) + r[0] * jit; y = y1 + r[1] * .015 + .010 * (abs(a - pi) / 1.4) ** 2 * (y1 < 1.43); e = math.atan2(y - C[1], .118); q = H.on_cap(A([[math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)]]), out * (1 + .35 * r[2]), vol)[0]
             flow(q, w * (1 + .14 * r[3]), s, side=r[4] * .010)
     row(1.494, pi - 1.66, pi + 1.66, 10, .0380, .0075, .30); row(1.512, pi - 1.55, pi + 1.55, 7, .0420, .0110, .20); row(1.562, pi - 1.92, pi + 1.92, 9, .0430, .0120, .14)
-    # 목덜미: 짧게 친 끝이 목을 따라 뾰족하게 붙는다
-    for i in range(13):
-        r = R.uniform(-1, 1, 3); a = pi - 1.05 + 2.10 * (i + .5) / 13; d = A((math.sin(a), 0, math.cos(a))); f = lambda p: smin(vol(p), H.neck_sdf(p) - .0045, .012); y1 = 1.399 + .010 * (abs(a - pi) / 1.05) ** 2 + r[0] * .004; P = []
-        for t, h in ((0, -.004), (.35, .0010), (.7, .0014), (1.0, .0010)): y = lerp(1.446, y1, t); P.append(H.on_cap(A([d + (0, (y - C[1]) / .085, 0)]), h, f)[0])
-        raw(P, .0118 + .002 * r[1], .0030, root=.10, peak=.62, sharp=1.1, cone=1.2)
     # 도면 윤곽으로 튀어나온 끝
     for T, w in (((-.1330, 1.513, -.004), .024), ((.1285, 1.515, -.004), .024), ((-.1510, 1.545, .012), .030), ((.1440, 1.546, .012), .030), ((-.1540, 1.592, .024), .034), ((.1480, 1.592, .024), .034), ((.020, 1.479, -.1130), .026), ((-.012, 1.530, -.1410), .032), ((.016, 1.590, -.1410), .034), ((-.062, 1.560, -.1270), .032), ((.066, 1.566, -.1250), .032)): flow(T, w * 1.12, .14, lift=.0085, side=.004)
     row(1.618, pi - 2.10, pi + 2.10, 8, .0420, .0130, .06)
@@ -336,7 +335,7 @@ def armwarp(p, sh):
 
 class Bail(FolkPainter):
     H = H; SKIN = '#f6d2b3'; FLUSH = '#eba98c'; SHADE = '#d8a184'; BLUSH = .12; CREASE = 1.25; BROWC = '#8b8d96'; LASHC = '#15130f'
-    IRIS = dict(rim='#0d0f14', dark='#39465f', mid='#5d7596', light='#93aac6', glint='#c3d3e4', shade='#232c3d'); HAIR = dict(base='#d9dadf', lo='#8d909d', hi='#ffffff', hk=.9)
+    IRIS = dict(rim='#0d0f14', dark='#39465f', mid='#5d7596', light='#93aac6', glint='#c3d3e4', shade='#232c3d'); HAIR = dict(base='#d9dadf', lo='#8d909d', hi='#ffffff', hk=.9, crev=.18, omin=.42)
     PAL = {**Painter.PAL, 'grey': '#a4a6ac', 'iron': '#57585c', 'black': '#3d3b39', 'leather': '#6b4636', 'cream': '#eae2d1', 'brass': '#b98f52'}; KEEP = {**Painter.KEEP, 'grey': .62, 'iron': .62, 'black': .75}; PAL0 = {**Painter.PAL0, 'grey': hexc('#adadad'), 'iron': hexc('#5a5a58'), 'black': hexc('#42423d')}
     def v(s, k): return [x for x in k if x in s.sheets]
     def wear(s, c, k=.35, w=.0022, tint=(1.35, 1.30, 1.22)): return super().wear(c, k * (.40 if s.p.mat in ('coat', 'sleeve', 'cuffp') else 1), w, tint)

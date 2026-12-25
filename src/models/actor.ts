@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { clamp, damp, ease, lerp } from '../gfx/util';
 import { inkMat, type InkMat, type InkOpts } from '../gfx/ink';
-import type { Expr, Face } from './face';
+
+/** 표정. blink는 눈을 깜빡이는 순간 */
+export type Expr = 'normal' | 'blink' | 'fight' | 'happy' | 'hurt' | 'sad' | 'closed' | 'open' | 'wide';
 
 /** 모든 캐릭터·몬스터의 공통 뼈대. 앞 = +Z. 게임이 자리와 크기를 정한 틀(core/assets.ts) 안에 들어가므로, 자리를 물을 때는 세계 행렬로 답한다 */
 export abstract class Actor {
@@ -105,7 +107,6 @@ export class Biped extends Actor {
   protected rest: Pose = { arz: -0.14, alz: 0.14, er: -0.25, el: -0.25 };
   protected cur: Pose = {};
   chains: Chain[] = [];
-  faceD?: Face;
   /** 이야기 연출이 지정하는 표정. 비어 있으면 동작에 맞춰 고른다 */
   expr?: Expr;
   private blink = 2;
@@ -195,12 +196,8 @@ export class Biped extends Actor {
     const wv = this.speed;
     for (const ch of this.chains) ch.update(dt, wv, this.t);
   }
-  /** 표정을 얼굴에 그린다 */
-  protected emote(e: Expr, blink: boolean) {
-    if (!this.faceD) return;
-    this.faceD.draw(blink ? 'blink' : e);
-    this.faceD.mat.uniforms.uFlashK.value = this.flashK;
-  }
+  /** 표정을 얼굴에 그린다 (hero.ts) */
+  protected emote(_e: Expr, _blink: boolean) {}
 }
 
 /** 스카프·머리카락·꼬리: 마디마다 한 박자씩 늦게 따라온다 */

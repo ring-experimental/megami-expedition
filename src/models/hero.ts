@@ -3,8 +3,7 @@ import * as THREE from 'three';
 import { Detail, heroMat, heroModel, type HeroModel } from '../gfx/heroes';
 import type { InkMat } from '../gfx/ink';
 import { clamp, damp, lerp } from '../gfx/util';
-import { Biped, type Joints } from './actor';
-import type { Expr } from './face';
+import { Biped, type Expr, type Joints } from './actor';
 import { SpringChain, type Capsule } from './springs';
 
 export type Grip = 'relax' | 'fist' | 'open' | 'point' | 'hold' | 'lens';
