@@ -171,6 +171,12 @@ export function installDebug(game: Game) {
       return dbg.saveSnap(name, grid.toDataURL('image/png'));
     },
 
+    /** A fresh model with its animation driver, in a group of its own (not added to any scene). */
+    make(n: ModelName) {
+      const model = getModel(n), obj = new THREE.Group().add(model);
+      return { obj, model, anim: makeAnim(model, Object.values(SPECIES).find((s) => s.model === n)?.archetype ?? 'humanoid') };
+    },
+
     /**
      * Model check: stands the named models side by side on the battle stage, facing the camera (`yaw` turns
      * them), and films an action or walking (`speed`, m/s) into one PNG with a row per time in `times`.
@@ -181,8 +187,7 @@ export function installDebug(game: Game) {
       const { act, times = [0.5], speed = 0, yaw = 0, gap = 2.2, w = 1800, h = 480, scale = 1 } = o;
       for (const u of b.units) u.obj.visible = false;
       const row = models.map((n, i) => {
-        const model = getModel(n), obj = new THREE.Group().add(model);
-        const anim = makeAnim(model, Object.values(SPECIES).find((s) => s.model === n)?.archetype ?? 'humanoid');
+        const { obj, anim } = dbg.make(n);
         obj.position.set((i - (models.length - 1) / 2) * gap, 0, 0);
         obj.rotation.y = yaw;
         obj.scale.setScalar(scale);

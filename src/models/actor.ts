@@ -103,7 +103,7 @@ export class Biped extends Actor {
   private gait = 0;
   protected ready: Pose = {};
   protected rest: Pose = { arz: -0.14, alz: 0.14, er: -0.25, el: -0.25 };
-  private cur: Pose = {};
+  protected cur: Pose = {};
   chains: Chain[] = [];
   faceD?: Face;
   /** 이야기 연출이 지정하는 표정. 비어 있으면 동작에 맞춰 고른다 */

@@ -78,11 +78,11 @@ export class Kai extends Hero {
       cast: { dur: 0.6, keys: [[0, READY], [0.25, { ...READY, sx: -0.15, arx: -2.3, arz: -0.3, er: -0.5, wx: 1.15, alx: -0.4, alz: 0.5 }], [0.6, { ...READY, sx: -0.12, arx: -2.3, arz: -0.3, er: -0.5, wx: 1.15 }]] },
       roll: { dur: 0.42, keys: [[0, { y: -0.12, sx: 0.8, rx: 0.4, lrx: -1.2, kr: 2, llx: -1.2, kl: 2, arx: -1, alx: -1, er: -1.4, el: -1.4 }], [0.3, { y: -0.1, sx: 0.9, rx: 5.4, lrx: -1.3, kr: 2, llx: -1.3, kl: 2, arx: -1, alx: -1, er: -1.4, el: -1.4 }, (t: number) => t], [0.42, { sx: 0.4, rx: 6.283, lrx: -0.6, kr: 1.1, llx: -0.8, kl: 0.9 }]] },
     });
-    // 구르기 끝에서 한 바퀴가 되감기지 않도록 마지막 회전은 0과 같다
   }
   protected animate(dt: number) {
+    // 구르기가 끝나 다른 동작으로 넘어가면, 되감기지 않게 섞기 전에 한 바퀴를 뺀다
+    if (this.state !== 'roll' && this.cur.rx! > 3.2) this.cur.rx! -= Math.PI * 2;
     super.animate(dt);
-    if (this.state !== 'roll' && this.body.rotation.x > 3.2) (this as any).cur.rx -= Math.PI * 2;
     // 열압이 오르면 칼날의 홈과 증기 구멍이 달아오른다
     this.sword.uGlow.value = (this.heat / 100) ** 1.5 * (0.9 + 0.25 * Math.sin(this.t * 17));
     // 심장 박동: 열압이 오를수록 빠르고 밝다
