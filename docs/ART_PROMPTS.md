@@ -1,9 +1,9 @@
 # 새 그림의 출처와 프롬프트
 
-잉크 그림체로 새로 그린 63장은 모두 **AI로 생성한 이미지**입니다. 웹의 Gemini에 아래 프롬프트로 요청해 PNG 51장을 받았고, 아이콘은 한 판에 여섯 개씩 받아 잘랐습니다. 공개할 때는 AI로 만든 그림이라는 점을 밝혀 주세요.
+잉크 그림체로 새로 그린 85장은 모두 **AI로 생성한 이미지**입니다. 웹의 Gemini에 아래 프롬프트로 요청해 PNG 66장을 받았고, 아이콘은 한 판에 여섯 개나 여덟 개씩 받아 잘랐습니다. 공개할 때는 AI로 만든 그림이라는 점을 밝혀 주세요.
 
-- 첫 버전에서 남은 그림(로고, 상태 아이콘, 골렘과 두꺼비 등의 초상)의 프롬프트는 [2D_ASSET_PROMPTS.md](2D_ASSET_PROMPTS.md)에 있습니다. 전체 목록도 그 문서에 있습니다.
-- 받은 그대로의 PNG와 [인물 모델의 도면](#인물-모델의-도면)은 무거워서(약 320MB) 저장소에 넣지 않았습니다. 게임은 `public/art`의 webp만 읽습니다.
+- 첫 버전에서 남은 그림(로고, 톱니 링, 칼날 표식, 잉크 결)의 프롬프트는 [2D_ASSET_PROMPTS.md](2D_ASSET_PROMPTS.md)에 있습니다. 전체 목록도 그 문서에 있습니다.
+- 받은 그대로의 PNG와 [인물 모델의 도면](#인물-모델의-도면)은 무거워서(약 400MB) 저장소에 넣지 않았습니다. 게임은 `public/art`의 webp만 읽습니다.
 - `tools/process-art.mjs`가 PNG를 자르고 줄여 webp로 바꿉니다. 이때 오른쪽 아래에 보이던 Gemini 표식(✦)도 함께 빠집니다.
 - 인물과 기령의 3D 모델은 도면을 보고 만들었고, 표면에 그 그림의 색과 선이 들어 있습니다([모델의 출처](ASSETS.md)).
 
@@ -64,6 +64,12 @@ Pure solid white shape on a pure solid black background, no grey background, hig
 Match the drawing style of the attached reference image exactly (line quality, cel shading, rim light, background treatment), but do NOT draw the person from the reference.
 ```
 
+**{MOOD}**
+
+```text
+Use the attached image as the exact design reference. Draw the SAME creature with the same design, same framing, same ink-and-cel art style and the same very dark umber background with a dim brass glow. Change only the expression and mood:
+```
+
 **{NEG}**
 
 ```text
@@ -76,10 +82,22 @@ No text, no letters, no numbers, no logo, no border, no frame, no watermark.
 Create one image, portrait orientation, 3:4 aspect ratio.
 ```
 
+**{RIGHT}**
+
+```text
+DIRECTION: the body and the face are turned toward the RIGHT edge of the image. The three-quarter view on the model sheet faces left; do not copy that viewing direction, show the character from its other side.
+```
+
 **{SAME}**
 
 ```text
 Use the person in the attached reference image as the exact same character (face, hair, goggles, coat, scarf).
+```
+
+**{SHEET}**
+
+```text
+The FIRST attached image is the approved model sheet of this character: design, proportions, materials and every ornament must match it exactly. Draw the character only ONCE, as one portrait, not as a sheet. The SECOND attached image is only the style reference: match its drawing style exactly (line quality, cel shading, rim light, background treatment), but do NOT draw the character from it.
 ```
 
 **{SKY}**
@@ -255,6 +273,52 @@ Character portrait for a steampunk-fantasy console RPG.
 SUBJECT: a 24-year-old man, a government officer. Short-cropped silver-white hair, cool grey-violet eyes, a long silver-grey military officer's coat with a high collar and dull steel fittings, no brass. His entire left arm is a heavy black-iron mechanical gauntlet loaded with long thin black needles. Calm, courteous, unreadable expression with a hint of old grief.
 
 {FRAME_H}
+
+{NEG}
+```
+
+### poppy
+
+→ `portraits/poppy.webp`
+
+첨부한 기준 그림: ref/poppy_front, kai
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{SHEET}
+
+{BG}
+
+SUBJECT: Poppy, a cheerful 8-year-old village girl. Round child face, bright ginger bob hair with choppy bangs, two short low pigtails tied with dark bands and one small loose curl on top; freckles over the nose and cheeks, big olive-green eyes, a huge open grin; oversized brass goggles with dark lenses pushed up on her forehead on a leather strap; a mustard yellow work shirt; blue denim overalls with a chest pocket and brass buckles; a bright red neckerchief tied at the front of the neck with two short ends. Bright, curious, full of energy.
+
+FRAMING: head and shoulders, three-quarter view, body turned slightly toward the right side of the image, face centered in the upper middle of the frame with comfortable margins, the overalls continue down to the bottom edge.
+
+{NEG}
+```
+
+### shopkeeper
+
+→ `portraits/shopkeeper.webp`
+
+첨부한 기준 그림: ref/shopkeeper_front, kai
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{SHEET}
+
+{BG}
+
+SUBJECT: the owner of the shop "Gears and Scales", a portly middle-aged merchant. Bald on top with fluffy brown hair around the sides, thick brown eyebrows, a big curled brown handlebar moustache, a round brass monocle over HIS LEFT eye on a thin chain, rosy round cheeks; a cream white shirt with a folded collar and rolled-up sleeves, a red bow tie, a dark brown waistcoat, a beige canvas work apron held by two leather straps with brass buckles, with a round brass emblem (a gear with a pair of balance scales) on the chest. Jovial and shrewd: a broad merchant smile, one eyebrow raised, one thumb hooked behind an apron strap.
+
+FRAMING: head and shoulders, three-quarter view, body turned slightly toward the right side of the image, face centered in the upper middle of the frame with comfortable margins, the apron continues down to the bottom edge.
 
 {NEG}
 ```
@@ -558,6 +622,211 @@ Create a new version of the image you just made. Same subject, same design, same
 
 ```text
 Create a new version of the image you just made. Same subject, same design, same framing, same art style, same background, same 3:4 portrait aspect ratio. Change only the expression and mood: raging in pain. The clock face is cracked and glows cold white and crimson, the hands slant into furious eyebrows, both hammer arms are raised, black oil sprays from the needle.
+
+{NEG}
+```
+
+### golem
+
+→ `portraits/golem.webp`
+
+첨부한 기준 그림: ref/golem_turn, knight
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{SHEET}
+
+{BG}
+
+SUBJECT: the "steam golem": a giant furnace automaton built like a locomotive boiler. Riveted black-iron body with worn brass bands; a round furnace door with thick curved bars in the middle of the chest, hungry amber fire blazing behind the bars; a tiny domed helmet head with one narrow glowing amber eye slit, sunk low between two enormous round shoulder shells of hammered brass; thick pistoned arms with massive black-iron gauntlets; a tall chimney with a brass collar behind its left shoulder, puffing dark smoke with a few embers; small pressure gauges on the chest. Greedy personality: the fire licks out between the bars like a drooling tongue and one huge iron hand is held out, palm up, asking for more. Slightly low camera angle, massive and imposing.
+
+{RIGHT} Its right shoulder is closest to the viewer; the chimney stands behind its far left shoulder, at the right side of the image.
+
+FRAMING: three-quarter view turned slightly toward the right side of the image. The small head and the glowing chest furnace are both completely visible in the middle of the image, the whole chimney fits inside the top of the image, the wide shoulders almost fill the width, the body continues down to the bottom edge.
+
+{NEG}
+```
+
+### golem_happy
+
+→ `portraits/golem_happy.webp`
+
+첨부한 기준 그림: golem
+
+```text
+{P34}
+
+{MOOD} satisfied and well fed. The furnace glows in a calm warm orange with small soft flames, the eye slit is curved into a happy arc, a round contented puff of white steam rises from the chimney, one huge iron hand pats its own belly.
+
+{NEG}
+```
+
+### golem_angry
+
+→ `portraits/golem_angry.webp`
+
+첨부한 기준 그림: golem
+
+```text
+{P34}
+
+{MOOD} raging with greed. Flames and sparks burst out between the furnace bars, thick black smoke with embers billows from the chimney, the eye slit blazes red, one giant iron fist is raised and clenched, steam jets from the shoulder joints.
+
+{NEG}
+```
+
+### toad
+
+→ `portraits/bellows_toad.webp`
+
+첨부한 기준 그림: ref/toad_turn, beetle
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{SHEET}
+
+{BG}
+
+SUBJECT: the "bellows toad": a squat round clockwork toad whose whole body is one big accordion bellows of dark red-brown leather with deep horizontal folds, held in a cage of riveted brass straps. A broad brass head plate carries two big round pressure-gauge eyes in thick riveted brass housings, ivory dials with a thin red needle and heavy half-closed brass eyelids. The mouth is a short wide round copper horn with a rolled rim, embers glowing inside. A vented brass box, a filler cap and a small valve wheel sit on the back; short stout brass legs with round screwed joints and three round toes. Greedy personality: lazy, hungry, half-lidded look, the horn puffs a little smoke and drools one glowing ember.
+
+{FRAME_C}
+
+{NEG}
+```
+
+### toad_happy
+
+→ `portraits/bellows_toad_happy.webp`
+
+첨부한 기준 그림: toad
+
+```text
+{P34}
+
+{MOOD} overjoyed and greedy. The brass eyelids are wide open, both gauge needles swing up, the bellows body is puffed up big and round, small golden sparks and one cheerful round puff of white steam pop out of the horn.
+
+{NEG}
+```
+
+### toad_angry
+
+→ `portraits/bellows_toad_angry.webp`
+
+첨부한 기준 그림: toad
+
+```text
+{P34}
+
+{MOOD} furious and offended. The brass eyelids slant down toward the middle, both gauge needles are buried in a red zone, the bellows body is squeezed low and tense with steam jets shooting out of the folds, fire and black smoke blast out of the horn.
+
+{NEG}
+```
+
+### tortoise
+
+→ `portraits/strongbox_tortoise.webp`
+
+첨부한 기준 그림: ref/tortoise_turn, knight
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{SHEET}
+
+{BG}
+
+SUBJECT: the "strongbox tortoise": a heavy tortoise whose high domed shell is a round bank safe. Riveted black-iron shell plates, broad brass bands with engraved scroll ornaments, a thick wavy brass rim along the lower edge, a brass fleur-de-lis finial on top, a big round brass combination dial set in the front of the shell above the head, iron-and-brass hinges on the flanks; a smooth dark steel head with a blunt beak, riveted cheek plates and two big sad glowing amber eyes; thick legs of dark steel plates with brass ankle rings and blunt claws; a cream-coloured segmented belly plate. Timid personality: the head is half pulled back under the rim of the shell, the amber eyes look up worried, the two front feet are pressed together in front of its chest, one thin thread of steam leaks from a hinge.
+
+{RIGHT}
+
+{FRAME_C}
+
+{NEG}
+```
+
+### tortoise_happy
+
+→ `portraits/strongbox_tortoise_happy.webp`
+
+첨부한 기준 그림: tortoise
+
+```text
+{P34}
+
+{MOOD} relieved and shyly happy. The head is stretched out of the shell and tilted, the amber eyes are curved into happy arcs, the front feet are relaxed, a few golden gleams sparkle on the dial and the brass bands. No steam.
+
+{NEG}
+```
+
+### tortoise_angry
+
+→ `portraits/strongbox_tortoise_angry.webp`
+
+첨부한 기준 그림: tortoise
+
+```text
+{P34}
+
+{MOOD} cornered and hostile. The head is pulled back deep under the rim of the shell so that it is in black shadow and two slanted burning orange eyes glare out, the front legs are braced wide, sparks fly from the spinning dial, hard steam jets burst from the hinges.
+
+{NEG}
+```
+
+### pippe
+
+→ `portraits/pippe.webp`
+
+첨부한 기준 그림: ref/pippe_turn, kai
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+{SHEET}
+
+{BG}
+
+SUBJECT: Pippe, a grandmotherly living pipe organ. An old upright parlour organ of dark carved walnut wood: the upper case is her head, a gently rounded front with two round rose-window eyes of glowing warm amber glass with thin tracery, small carved brass eyebrows and a brass ornament on the forehead; below the eyes a curved keyboard with ivory and black keys between two wooden lips forms a wide smiling mouth. Behind the head rises a fan of brass organ pipes with flue mouths and small engravings, the middle ones longest, like a lace collar; thin wisps of white steam curl from the pipe tips. Carved wooden volutes with brass edging at both sides look like rounded shoulders, below them the walnut cabinet with brass scrollwork. Kind, amused and motherly.
+
+{RIGHT}
+
+FRAMING: three-quarter view turned slightly toward the right side of the image. The face is centered, the whole fan of pipes fits inside the top of the image with a comfortable margin, the cabinet continues down to the bottom edge.
+
+{NEG}
+```
+
+### verdi
+
+→ `portraits/verdi.webp`
+
+첨부한 기준 그림: wisp
+
+```text
+{P34}
+
+Character portrait for a steampunk-fantasy console RPG.
+
+{INK}
+The attached image shows a young lantern spirit of the same kind. Take the construction of the lantern (six glass panes with curved bars, stepped dome roof with a chimney and a carrying ring, stepped base, the two small feather wings on gears, the orbit rings), the framing and the drawing style exactly from it, but draw a DIFFERENT, much older individual.
+
+{BG}
+
+SUBJECT: Verdi, the messenger of the Verdigris League, an ancient lantern spirit. Its brass is almost completely covered in crusty green verdigris (#5e7a5a) with dark stains, dents and only a few worn brass edges; the wing feathers are green and ragged, one is missing. The flame spirit inside the glass burns pale ghostly green and lights the soot-stained panes from inside; its face has two narrow, stern dark eyes and a straight closed mouth. A tiny brass telegraph key hangs on a short chain from the carrying ring. Terse, solemn, proud. The accent color is pale green, there is no orange anywhere.
+
+{FRAME_C}
 
 {NEG}
 ```
@@ -879,6 +1148,45 @@ Create one image, landscape, 3:2 aspect ratio.
 A clean icon sheet with exactly 6 icons in a perfectly even grid of 3 columns and 2 rows, each icon centered in its cell with wide empty margins. Bold emblem icons for game elements with thick simple shapes, painted in bright saturated color with a slight glow, all in the same style, on a pure solid black background.
 Top row, left to right: (1) a bone-white broad blade tip with an impact spark; (2) an orange flame; (3) a pale-blue six-pointed ice crystal.
 Bottom row, left to right: (4) a yellow zigzag lightning bolt; (5) a violet four-pointed star with a small ring around it; (6) a red clockwork heart with a small gear in it.
+
+{NEG}
+```
+
+### ui_icons_st
+
+→ `icons/st_atkUp.webp` `st_defUp.webp` `st_haste.webp` `st_guard.webp` `st_burn.webp` `st_atkDown.webp` `st_enraged.webp` `st_overheat.webp`
+
+첨부한 기준 그림: ui_icons_el
+
+```text
+Create one image, wide landscape, 16:9 aspect ratio.
+
+A clean icon sheet with exactly 8 icons in a perfectly even grid of 4 columns and 2 rows, each icon centered in its cell with wide empty margins, on a pure solid black background. Match the drawing style of the attached icon sheet exactly (thick dark outlines, bold chunky shapes, bright saturated painted color, slight glow), but draw NEW icons. The game shows them only 16 pixels tall, so every icon is ONE big simple silhouette made of very thick shapes: no thin lines, no small details, no round medallion, no ring, no frame around it.
+Top row, left to right: (1) a short broad sword pointing up with one fat arrow pointing UP beside it, vivid red-orange; (2) a sturdy shield with one fat arrow pointing UP beside it, bright blue; (3) a round pocket watch with a pair of short thick wings, bright green; (4) a heavy golden shield with a big red and white bullseye target painted on it.
+Bottom row, left to right: (5) a wild licking flame with three tongues, deep red with an orange core; (6) a short broad sword broken in two with one fat arrow pointing DOWN beside it, dull purple; (7) a bold red manga-style anger mark (four thick curved strokes forming a popping cross) with one small puff of white steam; (8) a round pressure gauge with its needle deep in the red zone and three thick wavy heat lines rising from it, glowing orange.
+
+{NEG}
+```
+
+### system
+
+→ `portraits/system.webp`
+
+첨부한 기준 그림: 첫 버전의 엠블럼, carillon
+
+```text
+{P34}
+
+Emblem picture for the narrator voice of a steampunk-fantasy console RPG.
+
+{INK}
+The FIRST attached image is the approved design of the emblem: redraw exactly this design. The SECOND attached image is only the style reference: match its drawing style exactly (line quality, cel shading, rim light, background treatment), but do NOT draw the creature from it.
+
+{BG}
+
+SUBJECT: one round brass cogwheel emblem seen straight from the front: twelve square teeth, a riveted ring, four slim spokes like a compass rose, and in the center one large almond-shaped eye with brass lids and a glowing cyan aether iris with a dark pupil. A few tiny cyan sparks float around it. Worn brass with scratches and engraved lines. Mysterious but helpful.
+
+FRAMING: the whole emblem is centered in the upper middle of the image with wide margins on every side.
 
 {NEG}
 ```

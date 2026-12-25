@@ -192,7 +192,7 @@ await dbg.step(1, true)                  // 1초 진행 후 렌더
 
 ## 2D 에셋
 
-`public/art/`에 그림 90장이 들어 있습니다. 63장은 2026년 12월에 잉크 그림체로 새로 그린 것이고, 나머지는 첫 버전에서 남은 것입니다. 모두 **AI로 생성한 이미지**입니다.
+`public/art/`에 그림 95장이 들어 있습니다. 85장은 2026년 12월에 잉크 그림체로 새로 그린 것이고, 나머지는 첫 버전에서 남은 것입니다. 모두 **AI로 생성한 이미지**입니다.
 파일을 정해진 이름으로 교체·추가하면 자동 적용되고(개발 서버 자동 새로고침), 파일이 없으면 이니셜/이모지로 대체됩니다.
 목록·규격은 [docs/2D_ASSET_PROMPTS.md](docs/2D_ASSET_PROMPTS.md), 새 그림의 프롬프트는 [docs/ART_PROMPTS.md](docs/ART_PROMPTS.md)에 있습니다.
 
@@ -200,7 +200,7 @@ await dbg.step(1, true)                  // 1초 진행 후 렌더
 |---|---|
 | `public/art/ui/` | 타이틀 로고 · 로딩 화면의 키 아트 · 잉크 붓 획과 얼룩 · 깃털 · 톱니 링 |
 | `public/art/portraits/<id>` (+ `_happy`, `_angry`, `cutin_<id>`) | 파티 카드 · 턴 순서 · 필드 대화 · 협상 · 도감 초상화 / 반응 표정 / 컷인 |
-| `public/art/icons/cmd_*`, `item_*`, `el_*`, `st_*` | 전투 커맨드 · 아이템 · 속성 · 상태이상 아이콘 |
+| `public/art/icons/cmd_*`, `item_*`, `el_*`, `st_*` | 전투 커맨드 · 아이템 · 속성 · 상태 효과 아이콘 |
 | `public/art/stills/` | 챕터 1의 이야기 스틸 4장 |
 | `public/art/scene/` | 3D 장면에 쓰는 하늘 · 땅 무늬 · 바닥 문양 · 문자판 · 나방 날개 |
 
